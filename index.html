@@ -1,607 +1,776 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Genius A.S Inventory</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<style>
-:root{--bg:#f4f6fb;--card:#fff;--ink:#172033;--muted:#687386;--line:#e5e9f2;--primary:#5b4bdb;--primary2:#eeeaff;--red:#c93648;--green:#16845b;--amber:#a86408}
-*{box-sizing:border-box}body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:10px 13px;background:var(--primary);color:white;font-weight:600}button.secondary{background:#eef0f6;color:#263047}button.danger{background:#fff0f1;color:var(--red)}button.small{padding:6px 9px;font-size:12px}input,select,textarea{border:1px solid #d8deea;border-radius:8px;padding:10px;background:#fff;color:var(--ink);width:100%;min-width:0}label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}.app{display:grid;grid-template-columns:235px 1fr;min-height:100vh}.sidebar{background:#17182b;color:#fff;padding:22px 15px}.brand{font-size:19px;font-weight:800;margin:0 10px 6px}.brand span{color:#b9b1ff}.subbrand{font-size:12px;color:#aaaec6;margin:0 10px 28px}.nav{display:flex;flex-direction:column;gap:7px}.nav button{background:transparent;color:#c7c9dc;text-align:left;font-weight:600}.nav button.active,.nav button:hover{background:#34324f;color:#fff}.side-note{margin:30px 10px 0;font-size:11px;line-height:1.5;color:#a9adc3}.main{padding:24px;max-width:1600px;width:100%;margin:auto}.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px}.topbar h1{margin:0;font-size:25px}.muted{color:var(--muted);font-size:13px}.status{display:inline-flex;align-items:center;gap:7px;border-radius:20px;padding:7px 11px;background:#e7f7ef;color:var(--green);font-size:12px;font-weight:700}.dot{width:7px;height:7px;background:currentColor;border-radius:50%}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px;box-shadow:0 2px 8px #17203305}.metric-label{font-size:12px;color:var(--muted);font-weight:700}.metric{font-size:27px;font-weight:800;margin:8px 0 3px;letter-spacing:-.5px}.metric-foot{font-size:12px;color:var(--muted)}.panel{margin-top:17px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:15px}.panel h2{font-size:17px;margin:0}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.toolbar input{width:230px}.toolbar select{width:auto;min-width:130px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}th,td{padding:12px 13px;border-bottom:1px solid var(--line);text-align:left}th{background:#f8f9fc;color:#667085;font-size:11px;text-transform:uppercase;letter-spacing:.35px}tr:last-child td{border-bottom:0}.pill{display:inline-block;padding:5px 8px;border-radius:20px;font-size:11px;font-weight:700}.pill.ok{background:#e8f7ef;color:var(--green)}.pill.low{background:#fff4df;color:var(--amber)}.pill.out{background:#ffeaed;color:var(--red)}.empty{text-align:center;color:var(--muted);padding:28px}.hidden{display:none!important}.form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.field.full{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.hint{font-size:12px;color:var(--muted);line-height:1.5}.notice{padding:12px 14px;border-radius:10px;background:#f0edff;color:#5144b8;font-size:13px;line-height:1.5;margin-bottom:14px}.warning{background:#fff6e6;color:#89580a}.danger-text{color:var(--red)}.section{display:none}.section.active{display:block}.two-col{display:grid;grid-template-columns:1.2fr .8fr;gap:15px}.file-label{display:inline-flex;align-items:center;gap:7px;border-radius:9px;padding:10px 13px;background:#eef0f6;color:#263047;font-weight:700;font-size:13px;cursor:pointer}.file-label input{display:none}.footer{margin:22px 0 4px;font-size:11px;color:var(--muted);line-height:1.5}.mini-stats{display:flex;gap:12px;flex-wrap:wrap}.mini-stats span{background:#f5f6fa;padding:7px 9px;border-radius:8px;font-size:12px}
-@media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col{grid-template-columns:1fr}.app{grid-template-columns:190px 1fr}.main{padding:18px}}
-@media(max-width:700px){.app{display:block}.sidebar{padding:13px}.brand{display:inline-block;margin-bottom:0}.subbrand{display:inline-block;margin:0 0 0 8px}.nav{flex-direction:row;overflow:auto;margin-top:12px}.nav button{white-space:nowrap;padding:9px}.side-note{display:none}.main{padding:13px}.topbar{align-items:flex-start;flex-direction:column}.grid{gap:9px}.card{padding:13px}.metric{font-size:22px}.form-grid{grid-template-columns:1fr 1fr}.toolbar input{width:100%}.toolbar{width:100%}.toolbar>*{flex:1}.field.full{grid-column:1/-1}}
-@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
-.auth{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}.authcard{width:100%;max-width:400px}.authcard input{margin-bottom:12px}.link{background:none;color:var(--primary);padding:0;font-size:12px;margin-top:12px}
-.chSug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(23,32,51,.16);max-height:240px;overflow:auto}.chSugItem{padding:9px 12px;cursor:pointer;font-size:14px}.chSugItem:hover,.chSugItem.act{background:var(--primary2)}
-.navlabel{font-size:11px;letter-spacing:.09em;color:#8a8cab;margin:12px 0 0 6px;font-weight:700}@media(max-width:860px){.navlabel{display:none}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Genius A.S Inventory</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <style>
+    :root {
+      --bg: #f3f5fa;
+      --surface: #ffffff;
+      --surface-soft: #f8f9fc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --line-soft: #f1f5f9;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --primary-ink: #3730a3;
+      --sidebar: #111827;
+      --sidebar-hover: #1f2937;
+      --sidebar-active: #312e81;
+      --green: #047857;
+      --green-bg: #ecfdf5;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --red: #be123c;
+      --red-bg: #fff1f2;
+      --radius: 12px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, .05);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, .12);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.45;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+    button, input, select, textarea { font: inherit; }
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 9px 14px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      font-size: 13.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background .15s ease, border-color .15s ease, transform .08s ease, box-shadow .15s ease;
+    }
+    button:hover:not(:disabled) { background: var(--primary-hover); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    button.secondary { background: #f1f5f9; color: var(--ink-2); border-color: #e2e8f0; }
+    button.secondary:hover:not(:disabled) { background: #e2e8f0; }
+    button.ghost { background: transparent; color: var(--ink-2); border-color: transparent; }
+    button.ghost:hover:not(:disabled) { background: #f1f5f9; }
+    button.danger { background: var(--red-bg); color: var(--red); border-color: #fecdd3; }
+    button.danger:hover:not(:disabled) { background: #ffe4e6; }
+    button.small { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    input, select, textarea {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 9px 11px;
+      background: var(--surface);
+      color: var(--ink);
+      width: 100%;
+      min-width: 0;
+      font-size: 13.5px;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, .12);
+      outline: none;
+    }
+    input[readonly] { background: var(--surface-soft); color: var(--muted); }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-bottom: 5px;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Layout */
+    .app { display: grid; grid-template-columns: 244px 1fr; min-height: 100vh; }
+    .sidebar {
+      background: var(--sidebar);
+      color: #f8fafc;
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .brand-row { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; margin-bottom: 20px; }
+    .brand { font-size: 18px; font-weight: 800; letter-spacing: -.3px; }
+    .brand span { color: #818cf8; }
+    .subbrand { font-size: 11px; color: #94a3b8; font-weight: 500; margin-top: 1px; }
+    .mobile-menu-btn { display: none; background: #f1f5f9; color: var(--ink); padding: 7px 10px; border: 1px solid var(--line); }
+
+    .nav { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    .navlabel {
+      font-size: 10.5px;
+      letter-spacing: .08em;
+      color: #64748b;
+      margin: 14px 10px 4px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .navlabel:first-child { margin-top: 2px; }
+    .nav button {
+      background: transparent;
+      color: #cbd5e1;
+      justify-content: flex-start;
+      text-align: left;
+      font-weight: 500;
+      padding: 8px 10px;
+      border-radius: 8px;
+      gap: 10px;
+      font-size: 13.5px;
+      width: 100%;
+    }
+    .nav button svg { width: 16px; height: 16px; flex-shrink: 0; opacity: .78; }
+    .nav button:hover { background: var(--sidebar-hover); color: #fff; }
+    .nav button.active { background: var(--sidebar-active); color: #fff; font-weight: 600; }
+    .nav button.active svg { opacity: 1; color: #a5b4fc; }
+
+    .side-note {
+      margin-top: 16px;
+      padding: 12px 10px 0;
+      border-top: 1px solid #1f2937;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #94a3b8;
+    }
+    .side-note button { width: 100%; background: #1f2937; color: #e2e8f0; border-color: #374151; }
+    .side-note button:hover { background: #374151; }
+
+    .main { padding: 24px 28px; max-width: 1560px; width: 100%; margin: 0 auto; min-width: 0; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar h1 { margin: 0; font-size: 22px; font-weight: 750; letter-spacing: -.3px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 12.5px; }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-radius: 999px;
+      padding: 6px 12px;
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid #a7f3d0;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status.syncing { background: var(--primary-soft); color: var(--primary-ink); border-color: #c7d2fe; }
+    .status.warn { background: var(--amber-bg); color: var(--amber); border-color: #fde68a; }
+    .dot { width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
+    .status.syncing .dot { animation: pulse 1.1s infinite ease-in-out; }
+    @keyframes pulse { 0%,100% { opacity: .35; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.15); } }
+
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .metric-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .metric { font-size: 26px; font-weight: 800; margin: 6px 0 2px; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+    .metric-foot { font-size: 12px; color: var(--muted); }
+
+    .panel {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .panel h2 { font-size: 16px; font-weight: 700; margin: 0; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .toolbar input { width: 240px; }
+    .toolbar select { width: auto; min-width: 140px; }
+
+    .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 10px; max-height: 70vh; }
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: middle; }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      border-bottom: 1px solid var(--line);
+    }
+    tbody tr:hover { background: #f8fafc; }
+    tr:last-child td { border-bottom: 0; }
+
+    .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .pill.ok { background: var(--green-bg); color: var(--green); }
+    .pill.low { background: var(--amber-bg); color: var(--amber); }
+    .pill.out { background: var(--red-bg); color: var(--red); }
+    .empty { text-align: center; color: var(--muted); padding: 28px 16px; font-size: 13.5px; }
+    .hidden { display: none !important; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .field.full { grid-column: 1 / -1; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .notice {
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      color: var(--primary-ink);
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 14px;
+      border: 1px solid #e0e7ff;
+    }
+    .notice.warning { background: var(--amber-bg); color: var(--amber); border-color: #fde68a; }
+    .danger-text { color: var(--red); }
+    .section { display: none; }
+    .section.active { display: block; }
+    .two-col { display: grid; grid-template-columns: 1.25fr .75fr; gap: 16px; }
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-radius: 9px;
+      padding: 9px 14px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: var(--ink-2);
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .file-label:hover { background: #e2e8f0; }
+    .file-label input { display: none; }
+    .footer { margin: 22px 0 4px; font-size: 11.5px; color: var(--muted); }
+    .mini-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .mini-stats span { background: var(--surface-soft); border: 1px solid var(--line); padding: 6px 10px; border-radius: 8px; font-size: 12.5px; }
+
+    /* Modal / Dialog */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .48);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .overlay.solid { background: var(--bg); backdrop-filter: none; }
+    .modal-card { width: 100%; max-width: 440px; box-shadow: var(--shadow-md); }
+    .modal-card input { margin-bottom: 12px; }
+
+    /* Challan suggestion dropdown & rows */
+    .ch-header-row {
+      display: grid;
+      grid-template-columns: 1fr 96px 76px 86px 40px;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+    }
+    .chrow {
+      display: grid;
+      grid-template-columns: 1fr 96px 76px 86px 40px;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: start;
+    }
+    .chSug {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      z-index: 30;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      box-shadow: var(--shadow-md);
+      max-height: 240px;
+      overflow: auto;
+    }
+    .chSugItem { padding: 9px 12px; cursor: pointer; font-size: 13.5px; border-bottom: 1px solid var(--line-soft); }
+    .chSugItem:last-child { border-bottom: 0; }
+    .chSugItem:hover, .chSugItem.act { background: var(--primary-soft); }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      z-index: 80;
+      max-width: min(90vw, 420px);
+      font-size: 13.5px;
+      box-shadow: var(--shadow-md);
+      white-space: pre-line;
+      display: none;
+    }
+
+    @media (max-width: 1024px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col { grid-template-columns: 1fr; }
+      .app { grid-template-columns: 210px 1fr; }
+      .main { padding: 18px; }
+    }
+    @media (max-width: 768px) {
+      .app { display: block; }
+      .mobile-menu-btn { display: inline-flex; }
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 260px;
+        z-index: 55;
+        transform: translateX(-100%);
+        transition: transform .2s ease;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, .45);
+        z-index: 54;
+      }
+      .main { padding: 14px; }
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .toolbar { width: 100%; }
+      .toolbar input, .toolbar select { width: 100%; flex: 1 1 160px; }
+      .ch-header-row, .chrow { grid-template-columns: 1fr 76px 64px 72px 36px; gap: 6px; }
+    }
+    @media (max-width: 480px) {
+      .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .metric { font-size: 21px; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" defer></script>
+  <script src="app.js" defer></script>
 </head>
 <body>
-<div id="auth" class="auth hidden"><div class="card authcard">
-<h2 style="margin:0 0 4px">Genius <span style="color:var(--primary)">A.S</span></h2><div class="muted" style="margin-bottom:14px">Inventory</div>
-<div id="cfgBox"><div class="notice">Supabase Dashboard → Project Settings → API se <b>Project URL</b> aur <b>anon public key</b> yahan paste karo.</div>
-<label>Project URL</label><input id="cUrl" placeholder="https://xxxx.supabase.co"><label>anon public key</label><input id="cKey" placeholder="eyJ... ya sb_publishable_...">
-<button onclick="saveCfg()">Save &amp; continue</button></div>
-<div id="authMsg" class="hint danger-text" style="margin-top:12px"></div></div></div>
-<div id="dlg" class="auth hidden" style="background:rgba(23,32,51,.45)"><div class="card authcard"><h3 id="dlgT" style="margin:0 0 8px"></h3><div id="dlgM" style="white-space:pre-line;margin-bottom:14px"></div><div class="actions" style="margin-top:0"><button id="dlgY">OK</button><button id="dlgN" class="secondary">Cancel</button></div></div></div>
-<div class="app hidden" id="appRoot">
-<aside class="sidebar">
-  <div class="brand">Genius <span>A.S</span></div>
-  <div class="subbrand">Inventory</div>
-  <nav class="nav">
-    <div class="navlabel">MAIN</div>
-    <button class="active" data-tab="dashboard">▦ &nbsp; Dashboard</button>
-    <button data-tab="products">▤ &nbsp; Inventory</button>
-    <button data-tab="audit">✓ &nbsp; Inventory Audit</button>
-    <button data-tab="sofa">▭ &nbsp; Sofa Inventory</button>
-    <button data-tab="bulk">⇧ &nbsp; Bulk Upload</button>
-    <div class="navlabel">COMMERCE</div>
-    <button data-tab="sales">₹ &nbsp; Sales</button>
-    <button data-tab="challans">▣ &nbsp; Challans</button>
-    <button data-tab="amazon">◧ &nbsp; Amazon</button>
-    <button data-tab="china">✈ &nbsp; China Planner</button>
-    <div class="navlabel">MORE</div>
-    <button data-tab="movements">⇄ &nbsp; Stock In / Out</button>
-    <button data-tab="reports">▥ &nbsp; Reports & Backup</button>
-    <button data-tab="settings">⚙ &nbsp; Settings</button>
-  </nav>
-  <div class="side-note"><button class="secondary small" onclick="resetCfg()">Supabase keys badlo</button><p>☁ Data Supabase cloud me save hota hai, kisi bhi device se dikhega.</p></div>
-</aside>
-<main class="main">
-<header class="topbar">
-  <div><h1 id="pageTitle">Dashboard</h1><div class="muted" id="todayLabel"></div></div>
-  <div class="status" id="saveStatus"><span class="dot"></span> Auto-save ready</div>
-</header>
 
-<section class="section active" id="tab-dashboard">
-  <div class="grid">
-    <div class="card"><div class="metric-label">Total Products / SKUs</div><div class="metric" id="mProducts">0</div><div class="metric-foot">Unique SKU records</div></div>
-    <div class="card"><div class="metric-label">Units in Stock</div><div class="metric" id="mUnits">0</div><div class="metric-foot">Current available quantity</div></div>
-    <div class="card"><div class="metric-label">Low Stock</div><div class="metric" id="mLow">0</div><div class="metric-foot">At or below minimum level</div></div>
-    <div class="card"><div class="metric-label">Out of Stock</div><div class="metric" id="mOut">0</div><div class="metric-foot">Products needing replenishment</div></div>
-  </div>
-  <div class="two-col">
-    <div class="panel"><div class="panel-head"><h2>Low-stock / Out-of-stock alerts</h2><button class="secondary small" onclick="showTab('products')">View products</button></div><div id="alertTable"></div></div>
-    <div class="panel"><div class="panel-head"><h2>Quick actions</h2></div>
-      <div class="actions"><button onclick="openProductForm()">＋ Add product</button><button class="secondary" onclick="showTab('movements')">⇄ Record stock movement</button><button class="secondary" onclick="showTab('bulk')">⇧ Bulk upload</button><button class="secondary" onclick="downloadBackup()">↓ Full backup</button></div>
-      <div class="notice" style="margin-top:15px">Tip: Use a unique SKU for each sellable variant. Example: CLIP-BLK-01 and CLIP-PNK-01.</div>
-      <div class="mini-stats"><span>Stock value: <b id="mValue">₹0</b></span><span>Movements logged: <b id="mMoves">0</b></span></div>
+  <!-- Supabase Config Overlay -->
+  <div id="auth" class="overlay solid hidden" role="dialog" aria-modal="true" aria-labelledby="cfgTitle">
+    <div class="card modal-card">
+      <h2 id="cfgTitle" style="margin:0 0 2px">Genius <span style="color:var(--primary)">A.S</span></h2>
+      <div class="muted" style="margin-bottom:14px">Cloud Storage Setup</div>
+      <div id="cfgBox">
+        <div class="notice">Supabase Dashboard → Project Settings → API se <b>Project URL</b> aur <b>anon public key</b> yahan paste karo.</div>
+        <label for="cUrl">Project URL</label>
+        <input id="cUrl" name="cUrl" placeholder="https://xxxx.supabase.co" autocomplete="off">
+        <label for="cKey">anon public key</label>
+        <input id="cKey" name="cKey" placeholder="eyJ... ya sb_publishable_..." autocomplete="off">
+        <div class="actions" style="margin-top:6px">
+          <button type="button" onclick="saveCfg()">Save &amp; continue</button>
+          <button type="button" class="secondary" onclick="useLocalOnly()">Use Local Mode</button>
+        </div>
+      </div>
+      <div id="authMsg" class="hint danger-text" style="margin-top:12px"></div>
     </div>
   </div>
-  <div class="panel"><div class="panel-head"><h2>Recent activity</h2><button class="secondary small" onclick="showTab('reports')">See reports</button></div><div id="recentActivity"></div></div>
-</section>
 
-<section class="section" id="tab-products">
-  <div class="panel">
-    <div class="panel-head"><h2>Product inventory</h2><div class="toolbar"><input id="productSearch" placeholder="Search name, SKU, category..." oninput="LIM.products=100;renderProducts()"><select id="stockFilter" onchange="LIM.products=100;renderProducts()"><option value="all">All stock levels</option><option value="ok">In stock</option><option value="low">Low stock</option><option value="out">Out of stock</option></select><button onclick="openProductForm()">＋ Add product</button></div></div>
-    <div class="hint" style="margin-bottom:12px">Click Edit to update a product. Stock changes are also recorded in the activity log.</div>
-    <div id="productsTable"></div>
-  </div>
-  <div class="panel hidden" id="productFormPanel">
-    <div class="panel-head"><h2 id="productFormTitle">Add product</h2><button class="secondary small" onclick="closeProductForm()">Close</button></div>
-    <form id="productForm">
-      <input type="hidden" id="editOriginalSku">
-      <div class="form-grid">
-        <div class="field"><label for="pSku">SKU / Product code *</label><input id="pSku" required placeholder="e.g. CLIP-BLK-01"></div>
-        <div class="field"><label for="pName">Product name *</label><input id="pName" required placeholder="Product name"></div>
-        <div class="field"><label for="pCategory">Category</label><input id="pCategory" placeholder="e.g. Home, Fashion"></div>
-        <div class="field"><label for="pVariant">Variant / Colour / Size</label><input id="pVariant" placeholder="e.g. Black, Large"></div>
-        <div class="field"><label for="pItemCode">Item code</label><input id="pItemCode" placeholder="e.g. ITM-001"></div>
-        <div class="field"><label for="pUnit">Unit</label><input id="pUnit" placeholder="pcs, set, box"></div>
-        <div class="field"><label for="pHsn">HSN</label><input id="pHsn" placeholder="HSN code"></div>
-        <div class="field"><label for="pSetSize">Set size</label><input id="pSetSize" placeholder="e.g. 12"></div>
-        <div class="field"><label for="pSize">Size (challan me auto-fill hota hai)</label><input id="pSize" placeholder="e.g. M, L, XL, 32"></div>
-        <div class="field"><label for="pQty">Opening / current stock *</label><input id="pQty" type="number" min="0" step="1" required value="0"></div>
-        <div class="field"><label for="pMin">Minimum stock alert</label><input id="pMin" type="number" min="0" step="1" value="5"></div>
-        <div class="field"><label for="pCost">Purchase cost (₹)</label><input id="pCost" type="number" min="0" step="0.01" value="0"></div>
-        <div class="field"><label for="pPrice">Selling price (₹)</label><input id="pPrice" type="number" min="0" step="0.01" value="0"></div>
-        <div class="field"><label for="pSupplier">Supplier</label><input id="pSupplier" placeholder="Supplier name"></div>
-        <div class="field"><label for="pLocation">Storage location</label><input id="pLocation" placeholder="Rack / shelf / box"></div>
-        <div class="field"><label for="pStatus">Status</label><select id="pStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
-        <div class="field full"><label for="pNotes">Notes</label><textarea id="pNotes" rows="2" placeholder="Optional notes"></textarea></div>
+  <!-- In-app Confirm / Input Dialog -->
+  <div id="dlg" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <div class="card modal-card">
+      <h3 id="dlgT" style="margin:0 0 8px"></h3>
+      <div id="dlgM" style="white-space:pre-line;margin-bottom:14px;font-size:13.5px;color:var(--ink-2)"></div>
+      <div id="dlgInputWrap" class="hidden" style="margin-bottom:12px">
+        <label for="dlgInput" id="dlgInputLabel">Value</label>
+        <input id="dlgInput" name="dlgInput">
       </div>
-      <div class="actions"><button type="submit">Save product</button><button type="button" class="secondary" onclick="closeProductForm()">Cancel</button></div>
-    </form>
-  </div>
-</section>
-
-<section class="section" id="tab-movements">
-  <div class="panel">
-    <div class="panel-head"><h2>Record stock movement</h2></div>
-    <div class="notice">Use this form for stock received, sale/order dispatch, customer returns, damaged stock, or manual corrections. A movement is saved in the history.</div>
-    <form id="movementForm">
-      <div class="form-grid">
-        <div class="field"><label for="mvSku">Product / SKU *</label><select id="mvSku" required><option value="">Choose a product</option></select></div>
-        <div class="field"><label for="mvType">Movement type *</label><select id="mvType" required><option value="IN">Stock In / Purchase</option><option value="SALE">Sale / Dispatch (Stock Out)</option><option value="RETURN">Customer Return (Stock In)</option><option value="DAMAGE">Damaged / Lost (Stock Out)</option><option value="ADJUST">Manual adjustment</option></select></div>
-        <div class="field"><label for="mvQty">Quantity *</label><input id="mvQty" type="number" min="1" step="1" required value="1"></div>
-        <div class="field"><label for="mvDate">Date *</label><input id="mvDate" type="date" required></div>
-        <div class="field"><label for="mvReference">Order / reference ID</label><input id="mvReference" placeholder="Optional order or invoice ID"></div>
-        <div class="field"><label for="mvNotes">Notes / reason</label><input id="mvNotes" placeholder="Optional note"></div>
+      <div class="actions" style="margin-top:0;justify-content:flex-end">
+        <button type="button" id="dlgN" class="secondary">Cancel</button>
+        <button type="button" id="dlgY">OK</button>
       </div>
-      <div class="actions"><button type="submit">Save movement</button></div>
-    </form>
-  </div>
-  <div class="panel"><div class="panel-head"><h2>Movement history</h2><div class="toolbar"><input id="movementSearch" placeholder="Search SKU, type, reference..." oninput="LIM.movements=100;renderMovements()"><button class="secondary" onclick="exportMovementsCSV()">Export history CSV</button></div></div><div id="movementsTable"></div></div>
-</section>
-
-<section class="section" id="tab-challans">
-  <div class="panel">
-    <div class="panel-head"><h2 id="chFormTitle">Create challan</h2></div>
-    <div class="notice">Challan save karte hi selected products ka stock automatically kam ho jata hai. Edit ya Delete karne par stock apne aap adjust ho jata hai. Product ka naam type karte hi inventory ke saved products suggestions me aayenge, wahan se select karo (list me na ho to custom item banega, jiska stock adjust nahi hota). <span id="chWarn" class="danger-text"></span></div>
-    <form id="challanForm">
-      <div class="form-grid">
-        <div class="field"><label for="chNo">Challan No (auto sequence)</label><input id="chNo" readonly></div>
-        <div class="field"><label for="chCompany">Company Name *</label><input id="chCompany" required placeholder="Company / party name"></div>
-        <div class="field"><label for="chDate">Challan Date *</label><input id="chDate" type="date" required></div>
-        <div class="field"><label for="chNotes">Notes</label><input id="chNotes" placeholder="Optional note"></div>
-      </div>
-      <h3 style="margin:18px 0 8px;font-size:15px">Products</h3>
-      <div class="muted" style="display:grid;grid-template-columns:1fr 90px 70px 80px 40px;gap:8px;font-size:12px;font-weight:600;margin-bottom:4px"><div>Product Name</div><div>Size</div><div>PCS</div><div>Qty</div><div></div></div>
-      <div id="chItems"></div>
-      <div class="actions"><button type="button" class="secondary" onclick="addChRow();saveDraft()">+ Add product</button><span class="muted" id="chTotal"></span></div>
-      <div class="actions"><button type="submit" id="chSaveBtn">Save challan</button><button type="button" class="secondary hidden" id="chCancel" onclick="cancelChEdit()">Cancel edit</button></div>
-    </form>
-  </div>
-  <div class="panel" id="chBulkPanel"><div class="panel-head"><h2>Bulk Excel Upload (ek challan me multiple products)</h2></div>
-    <div class="notice">Template: <b>item_code | product_name | size | pcs | qty</b>. Item code se Inventory ka product, naam aur size apne aap aata hai. Stock <b>qty</b> ke hisaab se minus hota hai; <b>pcs</b> challan me record hota hai. Pehle preview aur validation dikhta hai, phir challan banta hai.</div>
-    <div class="form-grid">
-      <div class="field"><label for="cbNo">Challan No (auto)</label><input id="cbNo" readonly></div>
-      <div class="field"><label for="cbCompany">Company Name *</label><input id="cbCompany" placeholder="Company / party name"></div>
-      <div class="field"><label for="cbDate">Challan Date *</label><input id="cbDate" type="date"></div>
-      <div class="field"><label for="cbNotes">Notes</label><input id="cbNotes" placeholder="Optional note"></div>
-    </div>
-    <div class="actions"><button type="button" class="secondary" onclick="downloadChTemplate()">↓ Download Excel template</button><label class="file-label">Choose Excel / CSV file<input id="cbFile" type="file" accept=".xlsx,.xls,.csv"></label></div>
-    <div id="cbSummary"></div><div id="cbPreview"></div>
-    <div class="actions hidden" id="cbActions"><button type="button" id="cbCreate">Create challan</button><button type="button" class="secondary" onclick="clearChBulk()">Clear</button></div>
-  </div>
-  <div class="panel"><div class="panel-head"><h2>Challan list</h2><div class="toolbar"><input id="challanSearch" placeholder="Search challan no, company, SKU..." oninput="LIM.challans=50;renderChallans()"></div></div><div id="challansTable"></div></div>
-</section>
-
-<section class="section" id="tab-bulk">
-  <div class="panel">
-    <div class="panel-head"><h2>Excel / CSV bulk upload</h2></div>
-    <div class="notice">.xlsx, .xls ya .csv upload karo. Pehli row me template ke 12 column headings honi chahiye: action, item_code, sku, name, category, color, qty, unit, price, hsn, location, set_size. <b>action</b> = add (naya), update (existing) ya khaali (apne aap add/update). Update me sirf bhari hui cells badalti hain. Pehle preview aur validation hota hai, phir import.</div>
-    <div class="actions" style="margin-bottom:15px"><button class="secondary" onclick="downloadTemplate()">↓ Download Excel template</button><label class="file-label">Choose Excel / CSV file<input id="bulkFile" type="file" accept=".xlsx,.xls,.csv"></label></div>
-    <div class="hint">Template ke headings exactly: action | item_code | sku | name | category | color | qty | unit | price | hsn | location | set_size. Duplicate sku, galat qty/price ya galat action wali rows import nahi hoti.</div>
-    <div id="bulkSummary" style="margin-top:15px"></div>
-    <div id="bulkPreview"></div>
-    <div class="actions hidden" id="bulkActions"><button id="importValidBtn" onclick="importBulk()">Import valid rows</button><button class="secondary" onclick="clearBulk()">Cancel upload</button></div>
-  </div>
-</section>
-
-<section class="section" id="tab-reports">
-  <div class="panel"><div class="panel-head"><h2>Reports & export</h2></div>
-    <div class="grid">
-      <div class="card"><div class="metric-label">Inventory value at cost</div><div class="metric" id="rCost">₹0</div><button class="secondary small" onclick="exportProductsCSV()">Export products CSV</button></div>
-      <div class="card"><div class="metric-label">Potential sales value</div><div class="metric" id="rSales">₹0</div><button class="secondary small" onclick="exportMovementsCSV()">Export movements CSV</button></div>
-      <div class="card"><div class="metric-label">Low stock items</div><div class="metric" id="rLow">0</div><button class="secondary small" onclick="showTab('products');document.getElementById('stockFilter').value='low';renderProducts()">View low stock</button></div>
-      <div class="card"><div class="metric-label">Saved activity records</div><div class="metric" id="rLog">0</div><button class="secondary small" onclick="exportActivityCSV()">Export activity CSV</button></div>
     </div>
   </div>
-  <div class="panel"><div class="panel-head"><h2>Backup & restore</h2></div>
-    <div class="notice warning"><b>Cloud storage:</b> Aapka data Supabase database me save hota hai (sirf aapke login ko dikhta hai). Phir bhi kabhi-kabhi JSON backup download karke rakho.</div>
-    <div class="actions"><button onclick="downloadBackup()">↓ Download full JSON backup</button><label class="file-label">Restore JSON backup<input id="restoreFile" type="file" accept=".json,application/json"></label><button class="secondary" onclick="exportProductsCSV()">Export products CSV</button><button class="secondary" onclick="exportMovementsCSV()">Export stock history CSV</button></div>
-    <p class="hint">The full JSON backup includes products, stock movement history, activity log and settings. Restoring replaces the current data, so download a backup of the current data first.</p>
-  </div>
-  <div class="panel"><div class="panel-head"><h2>Current inventory snapshot</h2><button class="secondary small" onclick="exportProductsCSV()">Export CSV</button></div><div id="reportTable"></div></div>
-</section>
 
-<section class="section" id="tab-settings">
-  <div class="panel"><div class="panel-head"><h2>Settings</h2></div>
-    <form id="settingsForm">
-      <div class="form-grid">
-        <div class="field"><label for="storeName">Business / store name</label><input id="storeName" placeholder="My Meesho Store"></div>
-        <div class="field"><label for="currency">Currency</label><select id="currency"><option value="INR">INR — Indian Rupee (₹)</option></select></div>
-        <div class="field"><label for="defaultMin">Default minimum stock for new products</label><input id="defaultMin" type="number" min="0" step="1" value="5"></div>
+  <div id="sidebarBackdrop" class="sidebar-backdrop hidden" onclick="toggleSidebar(false)"></div>
+
+  <div class="app" id="appRoot">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand-row">
+        <div>
+          <div class="brand">Genius <span>A.S</span></div>
+          <div class="subbrand">Inventory Pro</div>
+        </div>
       </div>
-      <div class="actions"><button type="submit">Save settings</button></div>
-    </form>
+
+      <nav class="nav" aria-label="Main navigation">
+        <div class="navlabel">MAIN</div>
+        <button type="button" class="active" data-tab="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </button>
+        <button type="button" data-tab="products">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          Inventory
+        </button>
+        <button type="button" data-tab="audit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Inventory Audit
+        </button>
+        <button type="button" data-tab="sofa">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0Z"/><path d="M4 18v2"/><path d="M20 18v2"/></svg>
+          Sofa Inventory
+        </button>
+        <button type="button" data-tab="bulk">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Bulk Upload
+        </button>
+
+        <div class="navlabel">COMMERCE</div>
+        <button type="button" data-tab="sales">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3a4 4 0 0 0 0-8"/></svg>
+          Sales
+        </button>
+        <button type="button" data-tab="challans">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Challans
+        </button>
+        <button type="button" data-tab="amazon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          Amazon
+        </button>
+        <button type="button" data-tab="china">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+          China Planner
+        </button>
+
+        <div class="navlabel">MORE</div>
+        <button type="button" data-tab="movements">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          Stock In / Out
+        </button>
+        <button type="button" data-tab="reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Reports &amp; Backup
+        </button>
+        <button type="button" data-tab="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings
+        </button>
+      </nav>
+
+      <div class="side-note">
+        <button type="button" class="secondary small" onclick="resetCfg()">Supabase keys badlo</button>
+        <p style="margin:10px 0 0">Data Supabase cloud me save hota hai, kisi bhi device se dikhega.</p>
+      </div>
+    </aside>
+
+    <main class="main" id="mainScroll">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="mobile-menu-btn" onclick="toggleSidebar(true)" aria-label="Open menu">☰</button>
+          <div>
+            <h1 id="pageTitle">Dashboard</h1>
+            <div class="muted" id="todayLabel"></div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="status" id="saveStatus"><span class="dot"></span> Initializing…</div>
+        </div>
+      </header>
+
+      <!-- DASHBOARD -->
+      <section class="section active" id="tab-dashboard">
+        <div class="grid">
+          <div class="card"><div class="metric-label">Total Products / SKUs</div><div class="metric" id="mProducts">0</div><div class="metric-foot">Unique SKU records</div></div>
+          <div class="card"><div class="metric-label">Units in Stock</div><div class="metric" id="mUnits">0</div><div class="metric-foot">Current available quantity</div></div>
+          <div class="card"><div class="metric-label">Low Stock</div><div class="metric" id="mLow">0</div><div class="metric-foot">At or below minimum level</div></div>
+          <div class="card"><div class="metric-label">Out of Stock</div><div class="metric" id="mOut">0</div><div class="metric-foot">Products needing replenishment</div></div>
+        </div>
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-head"><h2>Low-stock / Out-of-stock alerts</h2><button type="button" class="secondary small" onclick="showTab('products')">View products</button></div>
+            <div id="alertTable"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Quick actions</h2></div>
+            <div class="actions" style="margin-top:0">
+              <button type="button" onclick="openProductForm()">＋ Add product</button>
+              <button type="button" class="secondary" onclick="showTab('movements')">⇄ Record stock movement</button>
+              <button type="button" class="secondary" onclick="showTab('challans')">▣ Create challan</button>
+              <button type="button" class="secondary" onclick="showTab('bulk')">⇧ Bulk upload</button>
+              <button type="button" class="secondary" onclick="downloadBackup()">↓ Full backup</button>
+            </div>
+            <div class="notice" style="margin-top:14px">Tip: Use a unique SKU for each sellable variant. Example: <b>CLIP-BLK-01</b> and <b>CLIP-PNK-01</b>.</div>
+            <div class="mini-stats">
+              <span class="num">Stock value: <b id="mValue">₹0</b></span>
+              <span class="num">Movements logged: <b id="mMoves">0</b></span>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Recent activity</h2><button type="button" class="secondary small" onclick="showTab('reports')">See reports</button></div>
+          <div id="recentActivity"></div>
+        </div>
+      </section>
+
+      <!-- INVENTORY / PRODUCTS -->
+      <section class="section" id="tab-products">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Product inventory</h2>
+            <div class="toolbar">
+              <label for="productSearch" class="sr-only">Search inventory</label>
+              <input id="productSearch" name="productSearch" placeholder="Search name, SKU, category..." autocomplete="off">
+              <label for="stockFilter" class="sr-only">Filter by stock level</label>
+              <select id="stockFilter" name="stockFilter">
+                <option value="all">All stock levels</option>
+                <option value="ok">In stock</option>
+                <option value="low">Low stock</option>
+                <option value="out">Out of stock</option>
+              </select>
+              <button type="button" onclick="openProductForm()">＋ Add product</button>
+            </div>
+          </div>
+          <div class="hint" style="margin-bottom:12px">Click Edit to update a product. Stock changes are automatically recorded in the activity log.</div>
+          <div id="productsTable"></div>
+        </div>
+
+        <div class="panel hidden" id="productFormPanel">
+          <div class="panel-head"><h2 id="productFormTitle">Add product</h2><button type="button" class="secondary small" onclick="closeProductForm()">Close</button></div>
+          <form id="productForm">
+            <input type="hidden" id="editOriginalSku" name="editOriginalSku">
+            <div class="form-grid">
+              <div class="field"><label for="pSku">SKU / Product code *</label><input id="pSku" name="pSku" required placeholder="e.g. CLIP-BLK-01"></div>
+              <div class="field"><label for="pName">Product name *</label><input id="pName" name="pName" required placeholder="Product name"></div>
+              <div class="field"><label for="pCategory">Category</label><input id="pCategory" name="pCategory" placeholder="e.g. Home, Fashion"></div>
+              <div class="field"><label for="pVariant">Variant / Colour / Size</label><input id="pVariant" name="pVariant" placeholder="e.g. Black, Large"></div>
+              <div class="field"><label for="pItemCode">Item code</label><input id="pItemCode" name="pItemCode" placeholder="e.g. ITM-001"></div>
+              <div class="field"><label for="pUnit">Unit</label><input id="pUnit" name="pUnit" placeholder="pcs, set, box"></div>
+              <div class="field"><label for="pHsn">HSN</label><input id="pHsn" name="pHsn" placeholder="HSN code"></div>
+              <div class="field"><label for="pSetSize">Set size</label><input id="pSetSize" name="pSetSize" placeholder="e.g. 12"></div>
+              <div class="field"><label for="pSize">Size (challan me auto-fill hota hai)</label><input id="pSize" name="pSize" placeholder="e.g. M, L, XL, 32"></div>
+              <div class="field"><label for="pQty">Opening / current stock *</label><input id="pQty" name="pQty" type="number" min="0" step="1" required value="0"></div>
+              <div class="field"><label for="pMin">Minimum stock alert</label><input id="pMin" name="pMin" type="number" min="0" step="1" value="5"></div>
+              <div class="field"><label for="pCost">Purchase cost (₹)</label><input id="pCost" name="pCost" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="pPrice">Selling price (₹)</label><input id="pPrice" name="pPrice" type="number" min="0" step="0.01" value="0"></div>
+              <div class="field"><label for="pSupplier">Supplier</label><input id="pSupplier" name="pSupplier" placeholder="Supplier name"></div>
+              <div class="field"><label for="pLocation">Storage location</label><input id="pLocation" name="pLocation" placeholder="Rack / shelf / box"></div>
+              <div class="field"><label for="pStatus">Status</label><select id="pStatus" name="pStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
+              <div class="field full"><label for="pNotes">Notes</label><textarea id="pNotes" name="pNotes" rows="2" placeholder="Optional notes"></textarea></div>
+            </div>
+            <div class="actions"><button type="submit">Save product</button><button type="button" class="secondary" onclick="closeProductForm()">Cancel</button></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- MOVEMENTS -->
+      <section class="section" id="tab-movements">
+        <div class="panel">
+          <div class="panel-head"><h2>Record stock movement</h2></div>
+          <div class="notice">Use this form for stock received, sale/order dispatch, customer returns, damaged stock, or manual corrections.</div>
+          <form id="movementForm">
+            <div class="form-grid">
+              <div class="field"><label for="mvSku">Product / SKU *</label><select id="mvSku" name="mvSku" required><option value="">Choose a product</option></select></div>
+              <div class="field"><label for="mvType">Movement type *</label><select id="mvType" name="mvType" required><option value="IN">Stock In / Purchase</option><option value="SALE">Sale / Dispatch (Stock Out)</option><option value="RETURN">Customer Return (Stock In)</option><option value="DAMAGE">Damaged / Lost (Stock Out)</option><option value="ADJUST">Manual adjustment</option></select></div>
+              <div class="field"><label for="mvQty">Quantity *</label><input id="mvQty" name="mvQty" type="number" min="1" step="1" required value="1"></div>
+              <div class="field"><label for="mvDate">Date *</label><input id="mvDate" name="mvDate" type="date" required></div>
+              <div class="field"><label for="mvReference">Order / reference ID</label><input id="mvReference" name="mvReference" placeholder="Optional order or invoice ID"></div>
+              <div class="field"><label for="mvNotes">Notes / reason</label><input id="mvNotes" name="mvNotes" placeholder="Optional note"></div>
+            </div>
+            <div class="actions"><button type="submit">Save movement</button></div>
+          </form>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Movement history</h2>
+            <div class="toolbar">
+              <label for="movementSearch" class="sr-only">Search movements</label>
+              <input id="movementSearch" name="movementSearch" placeholder="Search SKU, type, reference..." autocomplete="off">
+              <button type="button" class="secondary" onclick="exportMovementsCSV()">Export history CSV</button>
+            </div>
+          </div>
+          <div id="movementsTable"></div>
+        </div>
+      </section>
+
+      <!-- CHALLANS -->
+      <section class="section" id="tab-challans">
+        <div class="panel">
+          <div class="panel-head"><h2 id="chFormTitle">Create challan</h2></div>
+          <div class="notice">Challan save karte hi selected products ka stock automatically kam ho jata hai. Edit ya Delete karne par stock apne aap adjust ho jata hai. <span id="chWarn" class="danger-text"></span></div>
+          <form id="challanForm">
+            <div class="form-grid">
+              <div class="field"><label for="chNo">Challan No (auto sequence)</label><input id="chNo" name="chNo" readonly></div>
+              <div class="field"><label for="chCompany">Company Name *</label><input id="chCompany" name="chCompany" required placeholder="Company / party name"></div>
+              <div class="field"><label for="chDate">Challan Date *</label><input id="chDate" name="chDate" type="date" required></div>
+              <div class="field"><label for="chNotes">Notes</label><input id="chNotes" name="chNotes" placeholder="Optional note"></div>
+            </div>
+            <h3 style="margin:18px 0 8px;font-size:15px">Products</h3>
+            <div class="ch-header-row"><div>Product Name</div><div>Size</div><div>PCS</div><div>Qty</div><div></div></div>
+            <div id="chItems"></div>
+            <div class="actions"><button type="button" class="secondary" onclick="addChRow();saveDraft()">+ Add product</button><span class="muted num" id="chTotal"></span></div>
+            <div class="actions"><button type="submit" id="chSaveBtn">Save challan</button><button type="button" class="secondary hidden" id="chCancel" onclick="cancelChEdit()">Cancel edit</button></div>
+          </form>
+        </div>
+
+        <div class="panel" id="chBulkPanel">
+          <div class="panel-head"><h2>Bulk Excel Upload (ek challan me multiple products)</h2></div>
+          <div class="notice">Template: <b>item_code | product_name | size | pcs | qty</b>. Item code se Inventory ka product, naam aur size apne aap aata hai. Stock <b>qty</b> ke hisaab se minus hota hai.</div>
+          <div class="form-grid">
+            <div class="field"><label for="cbNo">Challan No (auto)</label><input id="cbNo" name="cbNo" readonly></div>
+            <div class="field"><label for="cbCompany">Company Name *</label><input id="cbCompany" name="cbCompany" placeholder="Company / party name"></div>
+            <div class="field"><label for="cbDate">Challan Date *</label><input id="cbDate" name="cbDate" type="date"></div>
+            <div class="field"><label for="cbNotes">Notes</label><input id="cbNotes" name="cbNotes" placeholder="Optional note"></div>
+          </div>
+          <div class="actions">
+            <button type="button" class="secondary" onclick="downloadChTemplate()">↓ Download Excel template</button>
+            <label class="file-label">Choose Excel / CSV file<input id="cbFile" name="cbFile" type="file" accept=".xlsx,.xls,.csv"></label>
+          </div>
+          <div id="cbSummary"></div>
+          <div id="cbPreview"></div>
+          <div class="actions hidden" id="cbActions"><button type="button" id="cbCreate">Create challan</button><button type="button" class="secondary" onclick="clearChBulk()">Clear</button></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Challan list</h2>
+            <div class="toolbar">
+              <label for="challanSearch" class="sr-only">Search challans</label>
+              <input id="challanSearch" name="challanSearch" placeholder="Search challan no, company, SKU..." autocomplete="off">
+            </div>
+          </div>
+          <div id="challansTable"></div>
+        </div>
+      </section>
+
+      <!-- BULK UPLOAD -->
+      <section class="section" id="tab-bulk">
+        <div class="panel">
+          <div class="panel-head"><h2>Excel / CSV bulk upload</h2></div>
+          <div class="notice">.xlsx, .xls ya .csv upload karo. Pehli row me template ke 12 column headings honi chahiye: <b>action, item_code, sku, name, category, color, qty, unit, price, hsn, location, set_size</b>.</div>
+          <div class="actions" style="margin-bottom:14px">
+            <button type="button" class="secondary" onclick="downloadTemplate()">↓ Download Excel template</button>
+            <label class="file-label">Choose Excel / CSV file<input id="bulkFile" name="bulkFile" type="file" accept=".xlsx,.xls,.csv"></label>
+          </div>
+          <div class="hint">Template headings: action | item_code | sku | name | category | color | qty | unit | price | hsn | location | set_size.</div>
+          <div id="bulkSummary" style="margin-top:14px"></div>
+          <div id="bulkPreview"></div>
+          <div class="actions hidden" id="bulkActions"><button type="button" id="importValidBtn" onclick="importBulk()">Import valid rows</button><button type="button" class="secondary" onclick="clearBulk()">Cancel upload</button></div>
+        </div>
+      </section>
+
+      <!-- REPORTS -->
+      <section class="section" id="tab-reports">
+        <div class="panel">
+          <div class="panel-head"><h2>Reports &amp; export</h2></div>
+          <div class="grid">
+            <div class="card"><div class="metric-label">Inventory value at cost</div><div class="metric" id="rCost">₹0</div><button type="button" class="secondary small" onclick="exportProductsCSV()">Export products CSV</button></div>
+            <div class="card"><div class="metric-label">Potential sales value</div><div class="metric" id="rSales">₹0</div><button type="button" class="secondary small" onclick="exportMovementsCSV()">Export movements CSV</button></div>
+            <div class="card"><div class="metric-label">Low stock items</div><div class="metric" id="rLow">0</div><button type="button" class="secondary small" onclick="showTab('products');$('stockFilter').value='low';renderProducts()">View low stock</button></div>
+            <div class="card"><div class="metric-label">Saved activity records</div><div class="metric" id="rLog">0</div><button type="button" class="secondary small" onclick="exportActivityCSV()">Export activity CSV</button></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Backup &amp; restore</h2></div>
+          <div class="notice warning"><b>Cloud storage:</b> Aapka data Supabase database me save hota hai. Phir bhi kabhi-kabhi JSON backup download karke rakhein.</div>
+          <div class="actions">
+            <button type="button" onclick="downloadBackup()">↓ Download full JSON backup</button>
+            <label class="file-label">Restore JSON backup<input id="restoreFile" name="restoreFile" type="file" accept=".json,application/json"></label>
+            <button type="button" class="secondary" onclick="exportProductsCSV()">Export products CSV</button>
+            <button type="button" class="secondary" onclick="exportMovementsCSV()">Export stock history CSV</button>
+          </div>
+          <p class="hint">The full JSON backup includes products, stock movement history, activity log and settings.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Current inventory snapshot</h2><button type="button" class="secondary small" onclick="exportProductsCSV()">Export CSV</button></div>
+          <div id="reportTable"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="section" id="tab-settings">
+        <div class="panel">
+          <div class="panel-head"><h2>Settings</h2></div>
+          <form id="settingsForm">
+            <div class="form-grid">
+              <div class="field"><label for="storeName">Business / store name</label><input id="storeName" name="storeName" placeholder="My Store"></div>
+              <div class="field"><label for="currency">Currency</label><select id="currency" name="currency"><option value="INR">INR — Indian Rupee (₹)</option></select></div>
+              <div class="field"><label for="defaultMin">Default minimum stock for new products</label><input id="defaultMin" name="defaultMin" type="number" min="0" step="1" value="5"></div>
+            </div>
+            <div class="actions"><button type="submit">Save settings</button></div>
+          </form>
+        </div>
+        <div class="panel">
+          <h2>Data &amp; safety notes</h2>
+          <ul class="hint">
+            <li>Har change turant local cache + Supabase cloud me save hota hai (upar status dekho).</li>
+            <li>Excel (.xlsx/.xls) library sirf zaroorat padne par load hoti hai taaki software fast khule.</li>
+            <li>CSV export aur backup bina internet ke bhi kaam karte hain.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2 class="danger-text">Danger zone</h2></div>
+          <p class="hint">Delete all inventory only if you intentionally want to start fresh. This cannot be undone without a backup.</p>
+          <button type="button" class="danger" onclick="resetAll()">Delete all data</button>
+        </div>
+      </section>
+
+      <div id="modContainer"></div>
+      <div class="footer">Genius A.S Inventory • Fast Cloud Edition • Press <b>/</b> to search on list tabs</div>
+    </main>
   </div>
-  <div class="panel"><h2>Data & safety notes</h2><ul class="hint"><li>Har change turant Supabase me save hota hai (upar status dekho).</li><li>Data Row Level Security se protected hai: har user ko sirf apna data dikhta hai.</li><li>Excel import ke liye internet chahiye (SheetJS library). CSV bina library ke chalta hai.</li><li>Ye tool Meesho account se automatically connect nahi hota.</li></ul></div>
-  <div class="panel"><div class="panel-head"><h2 class="danger-text">Danger zone</h2></div><p class="hint">Delete all local inventory only if you intentionally want to start fresh. This action cannot be undone unless you have a backup.</p><button class="danger" onclick="resetAll()">Delete all local data</button></div>
-</section>
-<div class="footer">Genius A.S Inventory • Supabase cloud edition • No Meesho account connection is included.</div>
-</main>
-</div>
 
-<script>
-const DBKEY='stocksaathi_inventory_v1';
-let db={products:[],challans:[],recs:{sales:[],audit:[],sofa:[],amazon:[],china:[]},movements:[],activity:[],settings:{storeName:'',currency:'INR',defaultMin:5},updatedAt:null};
-let pendingBulk=[];
-const $=id=>document.getElementById(id);
-const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:2});
-const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const FIXED_ID='00000000-0000-0000-0000-000000000001',CFG_K='stocksaathi_sb_cfg',SUPABASE_URL='',SUPABASE_KEY='';
-let sb=null,uid=null,queue=Promise.resolve(),snap={p:new Map(),c:new Map(),r:new Map(),mr:new Map(),m:new Set(),a:new Set(),s:''};
-const pRow=p=>({user_id:uid,sku:p.sku,name:p.name,category:p.category||'',variant:p.variant||'',...(sizeReady?{size:p.size||''}:{}),...(extraReady?{item_code:p.item_code||'',unit:p.unit||'',hsn:p.hsn||'',set_size:p.set_size||''}:{}),qty:Math.round(Number(p.qty))||0,min_qty:Math.round(Number(p.min))||0,cost:Number(p.cost)||0,price:Number(p.price)||0,supplier:p.supplier||'',location:p.location||'',status:p.status||'Active',notes:p.notes||''});
-const pFrom=r=>({sku:r.sku,name:r.name,category:r.category,variant:r.variant,size:r.size||'',item_code:r.item_code||'',unit:r.unit||'',hsn:r.hsn||'',set_size:r.set_size||'',qty:Number(r.qty),min:Number(r.min_qty),cost:Number(r.cost),price:Number(r.price),supplier:r.supplier,location:r.location,status:r.status,notes:r.notes});
-const mRow=m=>({user_id:uid,date:m.date,sku:m.sku,product:m.product||'',type:m.type,qty:Math.round(Number(m.qty))||0,delta:Math.round(Number(m.delta??m.qty))||0,before_qty:m.before??null,after_qty:m.after??null,reference:m.reference||'',notes:m.notes||''});
-const mFrom=r=>({id:r.id,date:r.date,sku:r.sku,product:r.product,type:r.type,qty:r.qty,delta:r.delta,before:r.before_qty,after:r.after_qty,reference:r.reference,notes:r.notes});
-const aRow=a=>({user_id:uid,date:a.date,action:a.action,sku:a.sku||'',details:a.details||''});
-const setStatus=t=>{$('saveStatus').innerHTML='<span class="dot"></span> '+t;};
-const hhmm=()=>new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
-const authMsg=t=>{$('authMsg').textContent=t||'';};
-async function fetchAll(t,col,asc){
- const page=a=>sb.from(t).select('*',{count:'exact'}).order(col,{ascending:asc}).range(a,a+999);
- const first=await page(0);if(first.error)throw first.error;let out=first.data||[];if(out.length<1000)return out;
- if(typeof first.count==='number'&&first.count>1000){const st=[];for(let a=1000;a<first.count;a+=1000)st.push(a);const rest=await Promise.all(st.map(page));for(const r of rest){if(r.error)throw r.error;out=out.concat(r.data||[]);}return out;}
- for(let a=1000;;a+=1000){const r=await page(a);if(r.error)throw r.error;out=out.concat(r.data||[]);if((r.data||[]).length<1000)break;}return out;}
-async function loadDB(){
- let ch=[],rc=[];challanReady=true;recsReady=true;
- const probes=await Promise.allSettled([fetchAll('challans','challan_no',false),sb.from('products').select('size').limit(1),sb.from('products').select('item_code,unit,hsn,set_size').limit(1),fetchAll('records','id',true)]);
- if(probes[0].status==='fulfilled')ch=probes[0].value;else challanReady=false;
- sizeReady=probes[1].status==='fulfilled'&&!probes[1].value.error;
- extraReady=probes[2].status==='fulfilled'&&!probes[2].value.error;
- if(probes[3].status==='fulfilled')rc=probes[3].value;else recsReady=false;
- const [p,m,a,s]=await Promise.all([fetchAll('products','sku',true),fetchAll('movements','id',false),fetchAll('activity','id',false),sb.from('settings').select('*').maybeSingle()]);
- if(s.error)throw s.error;
- db={products:p.map(pFrom),movements:m.map(mFrom),activity:a.map(r=>({id:r.id,date:r.date,action:r.action,sku:r.sku,details:r.details})),settings:s.data?{storeName:s.data.store_name||'',currency:'INR',defaultMin:s.data.default_min??5,nextChallan:s.data.next_challan||101}:{storeName:'',currency:'INR',defaultMin:5,nextChallan:101},challans:ch.map(chFrom),recs:mkRecs(rc),updatedAt:null};
- snap={r:new Map(Object.values(db.recs).flat().map(x=>[x.id,JSON.stringify(dataOf(x))])),mr:new Map(db.movements.map(m=>[m.id,m.reference||''])),c:new Map(db.challans.map(x=>[x.no,JSON.stringify(chRowDB(x))])),p:new Map(db.products.map(x=>[x.sku,JSON.stringify(pRow(x))])),m:new Set(db.movements.map(x=>x.id)),a:new Set(db.activity.map(x=>x.id)),s:JSON.stringify(db.settings)};
-}
-const CACHE_K='stocksaathi_cache',PEND_K='stocksaathi_pending';
-let pend=0,retryT=null,failed=false,cacheT=null;
-function writeCache(){clearTimeout(cacheT);cacheT=null;try{localStorage.setItem(CACHE_K,JSON.stringify({t:Date.now(),uid,db}));}catch(e){}}
-function cacheSoon(){writeCache();}
-window.addEventListener('pagehide',()=>{if(cacheT)writeCache();});
-window.addEventListener('beforeunload',()=>{if(cacheT)writeCache();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&cacheT)writeCache();});
-function saveDB(msg='Saved'){pend++;try{localStorage.setItem(PEND_K,'1');}catch(e){}cacheSoon();ALLTABS.forEach(t=>{if(t!==curTab)DIRTY.add(t);});optsCache=null;
- setStatus('Saving...');
- queue=queue.then(syncNow).then(()=>{pend--;failed=false;if(retryT){clearTimeout(retryT);retryT=null;}if(!pend){try{localStorage.removeItem(PEND_K);}catch(e){}setStatus('✓ Saved · '+hhmm());}},e=>{pend--;setStatus('⚠ Save nahi hua, auto-retry ho raha hai…');if(!failed){failed=true;alert('Cloud save failed: '+(e.message||e)+'\nChinta mat karo, software khud dobara try karega. Internet/Supabase check karo aur tab tak page band mat karo.');}if(!retryT)retryT=setTimeout(()=>{retryT=null;saveDB('Saved (retry)');},5000);});return queue;}
-window.addEventListener('beforeunload',e=>{if(pend>0||failed){e.preventDefault();e.returnValue='';}});
-window.addEventListener('online',()=>{if(uid&&(failed||localStorage.getItem(PEND_K)))saveDB('Saved');});
-const dataOf=r=>{const {id,...d}=r;return d;};
-const mkRecs=rows=>{const o={sales:[],audit:[],sofa:[],amazon:[],china:[]};rows.forEach(r=>{(o[r.kind]=o[r.kind]||[]).push({id:r.id,...(r.data||{})});});Object.values(o).forEach(a=>a.reverse());return o;};
-async function syncRecs(){if(!recsReady)return;
- const all=[];for(const k of Object.keys(db.recs))for(const r of db.recs[k])all.push([k,r]);
- const fresh=all.filter(x=>!x[1].id);
- for(let i=0;i<fresh.length;i+=200){const ch=fresh.slice(i,i+200),{data,error}=await sb.from('records').insert(ch.map(([k,r])=>({user_id:uid,kind:k,data:dataOf(r)}))).select('id');if(error)throw error;data.forEach((x,j)=>{ch[j][1].id=x.id;snap.r.set(x.id,JSON.stringify(dataOf(ch[j][1])));});}
- for(const [k,r] of all){if(!r.id)continue;const j=JSON.stringify(dataOf(r));if(snap.r.get(r.id)!==j){const {error}=await sb.from('records').update({data:dataOf(r)}).eq('id',r.id);if(error)throw error;snap.r.set(r.id,j);}}
- const live=new Set(all.map(x=>x[1].id)),gone=[...snap.r.keys()].filter(i=>!live.has(i));
- for(let i=0;i<gone.length;i+=100){const part=gone.slice(i,i+100),{data,error}=await sb.from('records').delete().eq('user_id',uid).in('id',part).select('id');if(error)throw error;if((data||[]).length<part.length){const q=await sb.from('records').select('id').eq('user_id',uid).in('id',part);if(q.error)throw q.error;if(q.data.length)throw new Error('Supabase ne record delete nahi kiya (permission/policy). supabase_setup.sql dobara run karo.');}part.forEach(x=>snap.r.delete(x));}}
-async function syncMovRefs(){for(const m of db.movements){if(!m.id||!snap.mr.has(m.id))continue;const r=m.reference||'';if(snap.mr.get(m.id)===r)continue;const {error}=await sb.from('movements').update({reference:r}).eq('id',m.id);if(error)throw error;snap.mr.set(m.id,r);}}
-async function syncLog(t,arr,mk,set,after){
- const fresh=arr.filter(x=>!x.id).reverse();
- for(let i=0;i<fresh.length;i+=500){const ch=fresh.slice(i,i+500),{data,error}=await sb.from(t).insert(ch.map(mk)).select('id');if(error)throw error;data.forEach((r,j)=>{ch[j].id=r.id;set.add(r.id);if(after)after(ch[j]);});}
- const have=new Set(arr.map(x=>x.id).filter(Boolean)),gone=[...set].filter(i=>!have.has(i));
- for(let i=0;i<gone.length;i+=100){const part=gone.slice(i,i+100),{error}=await sb.from(t).delete().in('id',part);if(error)throw error;part.forEach(x=>set.delete(x));}
-}
-async function syncNow(){
- if(!sb||!uid)return;
- if(challanReady){const cu=[];for(const c of db.challans){const r=chRowDB(c),j=JSON.stringify(r);if(snap.c.get(c.no)!==j)cu.push([r,j]);}
-  if(cu.length){const {error}=await sb.from('challans').upsert(cu.map(x=>x[0]),{onConflict:'user_id,challan_no'});if(error)throw error;cu.forEach(x=>snap.c.set(x[0].challan_no,x[1]));}}
- if(challanReady){const have=new Set(db.challans.map(c=>c.no)),cd=[...snap.c.keys()].filter(k=>!have.has(k));
-  if(cd.length){const {data,error}=await sb.from('challans').delete().eq('user_id',uid).in('challan_no',cd).select('challan_no');if(error)throw error;
-   if((data||[]).length<cd.length){const r=await sb.from('challans').select('challan_no').eq('user_id',uid).in('challan_no',cd);if(r.error)throw r.error;if(r.data.length)throw new Error('Supabase ne challan delete nahi kiya (permission/policy). supabase_setup.sql dobara run karo.');}
-   cd.forEach(k=>snap.c.delete(k));}}
- await syncRecs();
- const up=[],cur=new Set();
- for(const p of db.products){const r=pRow(p),j=JSON.stringify(r);cur.add(p.sku);if(snap.p.get(p.sku)!==j)up.push([r,j]);}
- for(let i=0;i<up.length;i+=500){const ch=up.slice(i,i+500),{error}=await sb.from('products').upsert(ch.map(x=>x[0]),{onConflict:'user_id,sku'});if(error)throw error;ch.forEach(x=>snap.p.set(x[0].sku,x[1]));}
- const del=[...snap.p.keys()].filter(k=>!cur.has(k));
- for(let i=0;i<del.length;i+=100){const part=del.slice(i,i+100),{error}=await sb.from('products').delete().eq('user_id',uid).in('sku',part);if(error)throw error;part.forEach(k=>snap.p.delete(k));}
- await syncLog('movements',db.movements,mRow,snap.m,m=>snap.mr.set(m.id,m.reference||''));await syncMovRefs();
- await syncLog('activity',db.activity,aRow,snap.a);
- const sj=JSON.stringify(db.settings);
- if(sj!==snap.s){const s=db.settings,{error}=await sb.from('settings').upsert({user_id:uid,store_name:s.storeName||'',currency:'INR',default_min:Math.round(Number(s.defaultMin))||0,...(challanReady?{next_challan:Number(s.nextChallan)||101}:{})});if(error)throw error;snap.s=sj;}
-}
-function showAuth(mode){$('auth').classList.remove('hidden');$('appRoot').classList.add('hidden');$('cfgBox').classList.toggle('hidden',mode!=='cfg');}
-async function boot(){
- let c=null;try{c=JSON.parse(localStorage.getItem(CFG_K)||'null');}catch(e){}
- c=c||{url:SUPABASE_URL,key:SUPABASE_KEY};
- sb=c.url&&c.key&&window.supabase?window.supabase.createClient(c.url,c.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}):null;
- if(!sb){let cached=null;try{cached=JSON.parse(localStorage.getItem(CACHE_K)||'null');}catch(e){}if(cached&&cached.db)db=cached.db;uid=null;snap={p:new Map(),c:new Map(),r:new Map(),mr:new Map(),m:new Set(),a:new Set(),s:''};challanReady=true;recsReady=true;sizeReady=true;extraReady=true;openApp(false);return;}
- try{Object.keys(localStorage).filter(k=>/^sb-.*-auth-token$/.test(k)).forEach(k=>localStorage.removeItem(k));}catch(e){}
- await enter({id:FIXED_ID});
-}
-async function enter(user){
- uid=FIXED_ID;
- try{await loadDB();}catch(e){showAuth('cfg');authMsg('Data load nahi hua: '+(e.message||e)+' - kya naya supabase_setup.sql run kiya? Keys sahi hain?');return;}
- let recovered=false;
- try{if(localStorage.getItem(PEND_K)){const c=JSON.parse(localStorage.getItem(CACHE_K)||'null');if(c&&c.db&&Array.isArray(c.db.products)&&(await askConfirm('Data recovery','Pichli baar kuch changes cloud me save hone se pehle page band ho gaya tha.\nLocal saved copy (latest changes) wapas restore karein?','Restore'))){db=Object.assign({products:[],movements:[],activity:[],challans:[],settings:db.settings},c.db);db.challans=db.challans||[];recovered=true;}else localStorage.removeItem(PEND_K);}}catch(e){}
- openApp(true);if(recovered)saveDB('Recovered');
-}
-function openApp(connected=true){authMsg('');$('auth').classList.add('hidden');$('appRoot').classList.remove('hidden');renderAll();resetChForm();restoreDraft();Object.keys(MODS).forEach(modReset);fdRestoreAll();showTab('dashboard');restoreBasicDrafts();setStatus(connected?'☁ Connected · '+hhmm():'💾 Local auto-save · '+hhmm());}
-function saveCfg(){const url=$('cUrl').value.trim().replace(/\/+$/,''),key=$('cKey').value.trim();if(!/^https:\/\/.+/.test(url)||key.length<20)return authMsg('Sahi Project URL aur anon key daalo.');localStorage.setItem(CFG_K,JSON.stringify({url,key}));authMsg('');boot();}
-function resetCfg(){localStorage.removeItem(CFG_K);authMsg('');showAuth('cfg');}
-function log(action,sku='',details=''){db.activity.unshift({date:new Date().toISOString(),action,sku,details});if(db.activity.length>5000)db.activity.length=5000;}
-function getProduct(sku){return db.products.find(p=>p.sku.toLowerCase()===String(sku).toLowerCase());}
-function stockStatus(p){if(Number(p.qty)<=0)return'out';if(Number(p.qty)<=Number(p.min||0))return'low';return'ok';}
-function statusPill(p){let s=stockStatus(p);return `<span class="pill ${s}">${s==='out'?'Out of stock':s==='low'?'Low stock':'In stock'}</span>`;}
-function tableOrEmpty(headers,rows){if(!rows.length)return'<div class="empty">No records yet.</div>';return '<div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
-
-let chEditNo=null,challanReady=true,sizeReady=true,extraReady=true,recsReady=true,chQE=null;
-const nextChNo=()=>db.challans.length?Math.max(...db.challans.map(c=>c.no))+1:101;
-const chRowDB=c=>({user_id:uid,challan_no:c.no,company:c.company,challan_date:c.date,notes:c.notes||'',items:c.items});
-const chFrom=r=>({no:r.challan_no,company:r.company,date:r.challan_date,notes:r.notes||'',items:Array.isArray(r.items)?r.items:[]});
-const chLabel=p=>`${p.sku} — ${p.name}`;
-const sizeOf=p=>{if(!p)return '';if(p.size)return p.size;for(const c of [...db.challans].sort((a,b)=>b.no-a.no))for(const i of c.items)if(i.sku===p.sku&&i.size)return i.size;return '';};
-const findProd=t=>{t=String(t||'').trim().toLowerCase();return t?db.products.find(p=>chLabel(p).toLowerCase()===t||p.sku.toLowerCase()===t||p.name.toLowerCase()===t||(p.item_code&&p.item_code.toLowerCase()===t)):null;};
-function toast(m){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#172033;color:#fff;padding:11px 18px;border-radius:10px;z-index:60;max-width:90vw;font-size:14px;white-space:pre-line';document.body.appendChild(t);}t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>{t.style.display='none';},5000);}
-function askConfirm(title,msg,yes='OK',danger=false){return new Promise(res=>{const y=$('dlgY'),n=$('dlgN');$('dlgT').textContent=title;$('dlgM').textContent=msg;y.textContent=yes;y.className=danger?'danger':'';const kd=e=>{if(e.key==='Escape')done(false);};const done=v=>{$('dlg').classList.add('hidden');y.onclick=n.onclick=null;document.removeEventListener('keydown',kd);res(v);};document.addEventListener('keydown',kd);y.onclick=()=>done(true);n.onclick=()=>done(false);$('dlg').classList.remove('hidden');y.focus();});}
-function chHint(r){const t=r.querySelector('.chName').value.trim(),h=r.querySelector('.chHint'),p=findProd(t);h.textContent=!t?'':p?`Inventory product • SKU ${p.sku} • stock ${p.qty}`+(sizeOf(p)?` • saved size ${sizeOf(p)}`:''):'Inventory me nahi mila: custom item (stock adjust nahi hoga). Inventory product chahiye to suggestion list se select karo';h.style.color=(!t||p)?'':'#b45309';}
-function relink(r){const p=findProd(r.querySelector('.chName').value),k=p?p.sku:'';if(r.dataset.sku!==k){r.dataset.sku=k;if(p)r.querySelector('.chSize').value=sizeOf(p);}}
-function addChRow(text='',qty=1,size=null,pcs=''){const p=findProd(text),d=document.createElement('div');d.className='chrow';d.dataset.sku=p?p.sku:'';d.style.cssText='display:grid;grid-template-columns:1fr 90px 70px 80px 40px;gap:8px;margin-bottom:10px';d.innerHTML=`<div style="position:relative"><input class="chName" placeholder="Product name / item code type karo" autocomplete="off" value="${esc(text)}" style="width:100%"><div class="chSug hidden"></div></div><input class="chSize" placeholder="Size" autocomplete="off" value="${esc(size!==null?size:sizeOf(p))}"><input class="chPcs" type="number" min="0" step="1" placeholder="PCS" value="${esc(pcs)}"><input class="chQty" type="number" min="1" step="1" value="${qty}" placeholder="Qty"><button type="button" class="secondary small" title="Remove" onclick="this.parentNode.remove();chTotal();saveDraft()">✕</button><div class="chHint muted" style="grid-column:1/-1;font-size:12px;margin-top:-4px"></div>`;$('chItems').appendChild(d);chTotal();}
-function chTotal(){let t=0,n=0;document.querySelectorAll('#chItems .chrow').forEach(r=>{relink(r);chHint(r);if(r.querySelector('.chName').value.trim()){n++;t+=Number(r.querySelector('.chQty').value)||0;}});$('chTotal').textContent=n?`${n} product(s) • Total qty: ${t}`:'';}
-$('chItems').addEventListener('input',chTotal);$('chItems').addEventListener('change',chTotal);
-let sugIdx=-1;
-function chSugShow(inp){const box=inp.parentNode.querySelector('.chSug'),q=inp.value.trim().toLowerCase(),sw=p=>p.name.toLowerCase().startsWith(q)||p.sku.toLowerCase().startsWith(q)?1:0;
- let m=db.products.filter(p=>!q||[p.sku,p.name,p.category,p.item_code].join(' ').toLowerCase().includes(q)).sort((a,b)=>sw(b)-sw(a)).slice(0,8);sugIdx=-1;
- box.innerHTML=m.length?m.map(p=>`<div class="chSugItem" data-v="${esc(chLabel(p))}"><b>${esc(p.name)}</b> <span class="muted">SKU ${esc(p.sku)}${sizeOf(p)?' • size '+esc(sizeOf(p)):''} • stock ${p.qty}</span></div>`).join(''):'<div class="muted" style="padding:9px 12px">Inventory me nahi mila — custom item banega</div>';box.classList.remove('hidden');}
-$('chItems').addEventListener('input',e=>{if(e.target.classList.contains('chName'))chSugShow(e.target);});
-$('chItems').addEventListener('focusin',e=>{if(e.target.classList.contains('chName'))chSugShow(e.target);});
-$('chItems').addEventListener('focusout',e=>{if(e.target.classList.contains('chName')){const b=e.target.parentNode.querySelector('.chSug');setTimeout(()=>b&&b.classList.add('hidden'),150);}});
-$('chItems').addEventListener('mousedown',e=>{const it=e.target.closest('.chSugItem');if(!it)return;e.preventDefault();const row=it.closest('.chrow');row.querySelector('.chName').value=it.dataset.v;it.parentNode.classList.add('hidden');chTotal();saveDraft();row.querySelector('.chSize').focus();});
-$('chItems').addEventListener('keydown',e=>{if(!e.target.classList.contains('chName'))return;const box=e.target.parentNode.querySelector('.chSug');
- if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(box.classList.contains('hidden'))chSugShow(e.target);const its=[...box.querySelectorAll('.chSugItem')];if(!its.length)return;e.preventDefault();sugIdx=e.key==='ArrowDown'?(sugIdx+1)%its.length:(sugIdx<=0?its.length-1:sugIdx-1);its.forEach((x,i)=>x.classList.toggle('act',i===sugIdx));}
- else if(e.key==='Enter'){e.preventDefault();const its=[...box.querySelectorAll('.chSugItem')];if(sugIdx>=0&&its[sugIdx]&&!box.classList.contains('hidden')){e.target.value=its[sugIdx].dataset.v;chTotal();saveDraft();}box.classList.add('hidden');sugIdx=-1;e.target.closest('.chrow').querySelector('.chSize').focus();}
- else if(e.key==='Escape')box.classList.add('hidden');});
-const DRAFT_K='stocksaathi_chdraft';
-function saveDraft(){if(chEditNo!==null)return;try{const rows=[...document.querySelectorAll('#chItems .chrow')].map(r=>[r.querySelector('.chName').value,r.querySelector('.chQty').value,r.querySelector('.chSize').value,r.querySelector('.chPcs').value]),d={company:$('chCompany').value,date:$('chDate').value,notes:$('chNotes').value,rows};if(!d.company&&!d.notes&&!rows.some(r=>r[0].trim()))localStorage.removeItem(DRAFT_K);else localStorage.setItem(DRAFT_K,JSON.stringify(d));}catch(e){}}
-function clearDraft(){try{localStorage.removeItem(DRAFT_K);}catch(e){}}
-function restoreDraft(){if(chEditNo!==null)return;try{const d=JSON.parse(localStorage.getItem(DRAFT_K)||'null');if(!d)return;$('chCompany').value=d.company||'';$('chDate').value=d.date||today();$('chNotes').value=d.notes||'';$('chItems').innerHTML='';(d.rows&&d.rows.length?d.rows:[['',1]]).forEach(r=>addChRow(r[0],r[1],r[2]===undefined?null:r[2],r[3]||''));}catch(e){}}
-function cancelChEdit(){resetChForm();restoreDraft();}
-$('challanForm').addEventListener('input',saveDraft);
-function collectChItems(){const map=new Map();for(const r of document.querySelectorAll('#chItems .chrow')){const t=r.querySelector('.chName').value.trim();if(!t)continue;const q=Number(r.querySelector('.chQty').value),sz=r.querySelector('.chSize').value.trim(),pc=r.querySelector('.chPcs').value.trim();if(!Number.isInteger(q)||q<1){alert('Quantity whole number aur 1 ya usse zyada honi chahiye. ('+t+')');return null;}if(pc!==''&&(!Number.isInteger(Number(pc))||Number(pc)<0)){alert('PCS whole number (0 ya zyada) honi chahiye. ('+t+')');return null;}const p=findProd(t),k=(p?'S:'+p.sku:'C:'+t.toLowerCase())+'|'+sz.toLowerCase(),e=map.get(k),pn=pc===''?'':Number(pc);if(e){e.qty+=q;if(pn!=='')e.pcs=(Number(e.pcs)||0)+pn;}else map.set(k,{sku:p?p.sku:'',item_code:p?(p.item_code||''):'',name:p?p.name:t,size:sz,pcs:pn,qty:q});}if(!map.size){alert('Kam se kam ek product ka naam aur quantity daalo.');return null;}return [...map.values()];}
-function resetChForm(){chEditNo=null;$('challanForm').reset();$('chItems').innerHTML='';addChRow();$('chDate').value=today();$('chNo').value=nextChNo();$('chFormTitle').textContent='Create challan';$('chSaveBtn').textContent='Save challan';$('chCancel').classList.add('hidden');}
-function chMove(p,d,c,note){const before=Number(p.qty),after=before-d;p.qty=after;db.movements.unshift({date:new Date(c.date+'T12:00:00').toISOString(),sku:p.sku,product:p.name,type:d>0?'CHALLAN OUT':'CHALLAN RETURN',qty:Math.abs(d),delta:-d,before,after,reference:'Challan #'+c.no,notes:note});}
-const sumBySku=(arr,o)=>{arr.forEach(i=>{if(i.sku)o[i.sku]=(o[i.sku]||0)+Number(i.qty);});return o;};
-$('challanForm').addEventListener('submit',async e=>{e.preventDefault();
- if(!challanReady)return alert('Challan table nahi mili. Supabase me naya supabase_setup.sql run karo aur page refresh karo.');
- const company=$('chCompany').value.trim(),date=$('chDate').value;if(!company||!date)return alert('Company name aur date zaroori hai.');
- const items=collectChItems();if(!items)return;
- const cust=items.filter(i=>!i.sku);if(cust.length&&!(await askConfirm('Custom item','Ye item inventory me nahi mile:\n'+cust.map(i=>i.name).join(', ')+'\nInka stock adjust nahi hoga. Phir bhi save karein?\n(Stock adjust chahiye to suggestion list se product select karo.)','Save karo')))return;
- const old=chEditNo?db.challans.find(c=>c.no===chEditNo):null;
- const oq=sumBySku(old?old.items:[],{}),nq=sumBySku(items,{});
- const skus=[...new Set([...Object.keys(oq),...Object.keys(nq)])];
- for(const k of skus){const d=(nq[k]||0)-(oq[k]||0);if(d>0){const p=getProduct(k);if(!p)return alert(k+' inventory me nahi mila.');if(Number(p.qty)<d)return alert(`${k}: stock kam hai. Available ${p.qty}, chahiye ${d}.`);}}
- const c={no:old?old.no:nextChNo(),company,date,notes:$('chNotes').value.trim(),items};
- for(const k of skus){const d=(nq[k]||0)-(oq[k]||0);if(!d)continue;const p=getProduct(k);if(p)chMove(p,d,c,company+(old?' (challan edited)':''));}
- for(const i of items){if(i.sku&&i.size){const p=getProduct(i.sku);if(p&&p.size!==i.size)p.size=i.size;}}
- if(old)Object.assign(old,c);else{db.challans.unshift(c);db.settings.nextChallan=c.no+1;}
- chQE=null;log(old?'Challan edited':'Challan created','',`#${c.no} ${company}`);saveDB();renderAll();if(!old)clearDraft();resetChForm();restoreDraft();alert(`Challan #${c.no} ${old?'update':'save'} ho gaya. Stock inventory me adjust ho gaya.`);});
-function editChallan(no){const c=db.challans.find(x=>x.no===no);if(!c)return;showTab('challans');chQE=null;chEditNo=no;$('chNo').value=no;$('chCompany').value=c.company;$('chDate').value=c.date;$('chNotes').value=c.notes||'';$('chItems').innerHTML='';c.items.forEach(i=>{const p=i.sku&&getProduct(i.sku);addChRow(p?chLabel(p):i.name,i.qty,i.size||'',i.pcs===undefined?'':i.pcs);});$('chFormTitle').textContent='Edit challan #'+no;$('chSaveBtn').textContent='Update challan';$('chCancel').classList.remove('hidden');window.scrollTo(0,0);}
-function startQtyEdit(no,idx){chQE={no,idx};renderChallans();const el=$('qe_'+no+'_'+idx);if(el){el.focus();el.select();}}
-function cancelQtyEdit(){chQE=null;renderChallans();}
-function saveQtyEdit(no,idx){const c=db.challans.find(x=>x.no===no),it=c&&c.items[idx];if(!it)return;
- if(chEditNo===no)return alert('Ye challan upar form me edit ho raha hai. Pehle use Update ya Cancel karo.');
- const q=Number($('qe_'+no+'_'+idx).value),sz=$('se_'+no+'_'+idx).value.trim();if(!Number.isInteger(q)||q<1)return alert('Quantity whole number aur 1 ya usse zyada honi chahiye.');
- const d=q-Number(it.qty),szChanged=sz!==(it.size||'');if(!d&&!szChanged){chQE=null;return renderChallans();}
- if(d&&it.sku){const p=getProduct(it.sku);if(d>0){if(!p)return alert(it.sku+' inventory me nahi mila.');if(Number(p.qty)<d)return alert(`${it.sku}: stock kam hai. Available ${p.qty}, chahiye ${d}.`);}if(p)chMove(p,d,c,c.company+' (challan qty edited)');}
- if(it.sku&&sz){const p=getProduct(it.sku);if(p&&p.size!==sz)p.size=sz;}
- const was=it.qty;it.qty=q;it.size=sz;chQE=null;log('Challan item edited','',`#${no} ${it.sku||it.name}: qty ${was} → ${q}, size ${sz||'-'}`);saveDB();renderAll();
- toast(`Challan #${no}: ${it.sku||it.name} → qty ${q}${sz?', size '+sz:''}.`+(d&&it.sku?' Inventory stock adjust ho gaya.':''));}
-function renumberChallans(delNo){
- db.movements.forEach(m=>{if(m.reference==='Challan #'+delNo)m.reference+=' (deleted)';});
- const sorted=[...db.challans].sort((a,b)=>a.no-b.no),map=new Map();
- sorted.forEach((c,i)=>{if(c.no!==101+i)map.set(c.no,101+i);});
- if(map.size){db.movements.forEach(m=>{const r=/^Challan #(\d+)$/.exec(m.reference||'');if(r&&map.has(+r[1]))m.reference='Challan #'+map.get(+r[1]);});sorted.forEach((c,i)=>{c.no=101+i;});}
- db.challans=sorted.reverse();return map;}
-async function delChallan(no){const c0=db.challans.find(x=>x.no===no);if(!c0)return;
- if(!(await askConfirm('Challan #'+no+' delete karein?',`Company: ${c0.company}\nIs challan ka poora stock inventory me wapas add ho jayega aur baaki challan numbers sequence me adjust ho jayenge.`,'Delete',true)))return;
- const c=db.challans.find(x=>x.no===no);if(!c)return;
- const miss=[];for(const i of c.items){if(!i.sku)continue;const p=getProduct(i.sku);if(!p){miss.push(i.sku);continue;}chMove(p,-i.qty,c,c.company+' (challan deleted)');}
- db.challans=db.challans.filter(x=>x.no!==no);chQE=null;const map=renumberChallans(no);
- if(chEditNo!==null){if(chEditNo===no)resetChForm();else if(map.has(chEditNo)){chEditNo=map.get(chEditNo);$('chNo').value=chEditNo;$('chFormTitle').textContent='Edit challan #'+chEditNo;}}
- const mt=map.size?[...map].map(([a,b])=>a+'→'+b).join(', '):'';
- log('Challan deleted','',`#${no} ${c.company}`+(mt?` • renumbered ${mt}`:''));saveDB();renderAll();
- toast(`Challan #${no} delete ho gaya, stock wapas add ho gaya.`+(mt?`\nChallan numbers adjust hue: ${mt}`:'')+(miss.length?`\nDhyan: ${miss.join(', ')} ab inventory me nahi hai, uska stock wapas nahi jod paaye.`:''));}
-function renderChallans(){
- renderChBulk();
- $('chWarn').textContent=!challanReady?'(Challan table nahi mili: supabase_setup.sql run karo.)':!sizeReady?'(Size ko Inventory me permanent save karne ke liye supabase_setup.sql dobara run karo.)':'';
- if(chEditNo===null)$('chNo').value=nextChNo();
- document.querySelectorAll('#chItems .chrow').forEach(chHint);
- const q=($('challanSearch')?.value||'').toLowerCase();
- const list=[...db.challans].sort((a,b)=>b.no-a.no).filter(c=>c.items.length&&[c.no,c.company,c.notes,...c.items.map(i=>i.sku+' '+i.name+' '+(i.size||'')+' '+(i.item_code||''))].join(' ').toLowerCase().includes(q));
- const rows=list.slice(0,LIM.challans).map(c=>{const n=c.items.length,rs=n>1?` rowspan="${n}"`:'',tot=c.items.reduce((a,i)=>a+Number(i.qty),0);
-  return c.items.map((i,x)=>{const ed=chQE&&chQE.no===c.no&&chQE.idx===x,key=`onkeydown="if(event.key==='Enter')saveQtyEdit(${c.no},${x});if(event.key==='Escape')cancelQtyEdit()"`;
-   const nm=i.sku?`${esc(i.sku)} <span class="muted">${esc(i.name||'')}${i.item_code?' • '+esc(i.item_code):''}</span>`:`${esc(i.name)} <span class="muted">(custom)</span>`;
-   const sz=ed?`<input id="se_${c.no}_${x}" value="${esc(i.size||'')}" placeholder="Size" style="width:80px;padding:4px 6px" ${key}>`:(i.size?esc(i.size):'<span class="muted">—</span>');
-   const qc=ed?`<input id="qe_${c.no}_${x}" type="number" min="1" step="1" value="${i.qty}" style="width:70px;padding:4px 6px" ${key}> <button class="small" onclick="saveQtyEdit(${c.no},${x})">Save</button> <button class="secondary small" onclick="cancelQtyEdit()">✕</button>`:`<b>${i.qty}</b> <button class="secondary small" title="Size / Quantity edit karo" onclick="startQtyEdit(${c.no},${x})">Edit</button>`;
-   const head=x===0?`<td${rs}><b>#${c.no}</b></td><td${rs}>${esc(String(c.date).split('-').reverse().join('-'))}</td><td${rs}>${esc(c.company)}${c.notes?`<br><span class="muted">${esc(c.notes)}</span>`:''}</td>`:'';
-   const tail=x===0?`<td${rs}>${tot}</td><td${rs} style="white-space:nowrap"><button class="secondary small" onclick="editChallan(${c.no})">Edit</button> <button class="danger small" onclick="delChallan(${c.no})">Delete</button></td>`:'';
-   return `<tr>${head}<td>${nm}</td><td>${sz}</td><td>${i.pcs!==undefined&&i.pcs!==''?esc(i.pcs):'<span class="muted">—</span>'}</td><td>${qc}</td>${tail}</tr>`;}).join('');});
- $('challansTable').innerHTML=tableOrEmpty(['Challan No','Date','Company','Product','Size','PCS','Qty','Total Qty','Actions'],rows)+moreBtn('challans',list.length,'renderChallans()');}
-
-const MODS={
- audit:{t:'Inventory Audit',n:'audit entry',ty:'AUDIT',sys:1,hint:'Physical count karke counted qty daalo. Save karte hi inventory stock counted qty ke barabar adjust ho jata hai (Stock In / Out history me AUDIT). Edit ya Delete karne par stock wapas adjust hota hai.',
-  f:[{k:'date',l:'Audit date',t:'date',r:1},{k:'sku',l:'Product',t:'prod',r:1},{k:'system',l:'System stock (auto)',t:'int',ro:1},{k:'counted',l:'Counted (physical) qty',t:'int',r:1},{k:'note',l:'Note',t:'text'}],
-  cols:[['date','Date','d'],['@prod','Product'],['system','System'],['counted','Counted'],['@var','Variance'],['note','Note']],eff:r=>({sku:r.sku,d:r.counted-r.system})},
- sofa:{t:'Sofa Inventory',n:'sofa item',hint:'Sofa models ka alag stock register: model, fabric, color, seater, qty, price aur location.',
-  f:[{k:'model',l:'Sofa model / name',t:'text',r:1},{k:'fabric',l:'Fabric',t:'text'},{k:'color',l:'Color',t:'text'},{k:'seater',l:'Type',t:'sel',o:['1 Seater','2 Seater','3 Seater','L-Shape','Sofa Set']},{k:'qty',l:'Quantity',t:'int',r:1},{k:'price',l:'Price',t:'num'},{k:'location',l:'Location',t:'text'},{k:'notes',l:'Notes',t:'text'}],
-  cols:[['model','Model'],['fabric','Fabric'],['color','Color'],['seater','Type'],['qty','Qty'],['price','Price','m'],['location','Location']]},
- sales:{t:'Sales',n:'sale',ty:'SALE',autoPrice:1,hint:'Sale save karte hi product ka stock minus hota hai. Edit karne par difference adjust hota hai, Delete karne par stock wapas add hota hai.',
-  f:[{k:'date',l:'Sale date',t:'date',r:1},{k:'customer',l:'Customer',t:'text'},{k:'sku',l:'Product',t:'prod',r:1},{k:'qty',l:'Quantity',t:'int',r:1,min:1},{k:'price',l:'Price / unit',t:'num'},{k:'channel',l:'Channel',t:'sel',o:['Offline','Meesho','Amazon','Flipkart','Other']},{k:'notes',l:'Notes',t:'text'}],
-  cols:[['date','Date','d'],['customer','Customer'],['@prod','Product'],['qty','Qty'],['price','Price','m'],['@amt','Amount'],['channel','Channel']],eff:r=>({sku:r.sku,d:-r.qty})},
- amazon:{t:'Amazon',n:'Amazon listing',hint:'Amazon listings (ASIN) ko inventory product se jodo. Inventory ka live stock saath me dikhta hai.',
-  f:[{k:'asin',l:'ASIN',t:'text',r:1},{k:'sku',l:'Inventory product',t:'prod'},{k:'title',l:'Listing title',t:'text'},{k:'price',l:'Price',t:'num'},{k:'fulfilment',l:'Fulfilment',t:'sel',o:['FBM','FBA']},{k:'status',l:'Status',t:'sel',o:['Active','Inactive','Suppressed']},{k:'notes',l:'Notes',t:'text'}],
-  cols:[['asin','ASIN'],['@prod','Product'],['title','Title'],['price','Price','m'],['fulfilment','Fulfilment'],['status','Status'],['@stock','Inventory stock']]},
- china:{t:'China Planner',n:'China order',ty:'CHINA RECEIVE',hint:'China se mangwane ka plan. Status "Received" karte hi quantity inventory me add ho jati hai (status wapas badalne ya delete karne par stock wapas minus).',
-  f:[{k:'date',l:'Order date',t:'date',r:1},{k:'supplier',l:'Supplier',t:'text',r:1},{k:'sku',l:'Inventory product',t:'prod',r:1},{k:'qty',l:'Quantity',t:'int',r:1,min:1},{k:'cny',l:'Unit cost (¥)',t:'num'},{k:'freight',l:'Freight (¥)',t:'num'},{k:'eta',l:'ETA',t:'date'},{k:'status',l:'Status',t:'sel',o:['Planned','Ordered','Shipped','Received']},{k:'notes',l:'Notes',t:'text'}],
-  cols:[['date','Date','d'],['supplier','Supplier'],['@prod','Product'],['qty','Qty'],['cny','Unit ¥'],['@tot','Total ¥'],['eta','ETA','d'],['status','Status']],eff:r=>r.status==='Received'?{sku:r.sku,d:r.qty}:null}
-};
-const ME={};
-const fv=(key,k)=>$('mi_'+key+'_'+k);
-let optsCache=null;const prodOpts=()=>optsCache||(optsCache='<option value="">Select product</option>'+db.products.map(p=>`<option value="${esc(p.sku)}">${esc(p.sku)} — ${esc(p.name)}${p.size?' ['+esc(p.size)+']':''} (stock ${p.qty})</option>`).join(''));
-function mountMod(key){const m=MODS[key],sec=document.createElement('section');sec.className='section';sec.id='tab-'+key;
- const fh=f=>`<div class="field"><label for="mi_${key}_${f.k}">${f.l}${f.r?' *':''}</label>`+(f.t==='sel'?`<select id="mi_${key}_${f.k}">${f.o.map(o=>`<option>${o}</option>`).join('')}</select>`:f.t==='prod'?`<select id="mi_${key}_${f.k}"></select>`:`<input id="mi_${key}_${f.k}" type="${f.t==='date'?'date':f.t==='int'||f.t==='num'?'number':'text'}"${f.t==='int'?' step="1" min="0"':f.t==='num'?' step="any" min="0"':''}${f.ro?' readonly':''}>`)+'</div>';
- sec.innerHTML=`<div class="panel"><div class="panel-head"><h2 id="mt_${key}"></h2></div><div class="notice" id="mn_${key}"></div><form id="mf_${key}"><div class="form-grid">${m.f.map(fh).join('')}</div><div class="actions"><button type="submit" id="ms_${key}">Save</button><button type="button" class="secondary hidden" id="mc_${key}">Cancel edit</button></div></form></div><div class="panel"><div class="panel-head"><h2>${m.t} records</h2><div class="toolbar"><input id="mq_${key}" placeholder="Search..."></div></div><div id="mtab_${key}"></div></div>`;
- $('tab-challans').parentNode.appendChild(sec);
- $('mf_'+key).addEventListener('submit',e=>{e.preventDefault();modSave(key);});
- $('mc_'+key).addEventListener('click',()=>{modReset(key);fdClear('mf_'+key);});
- $('mq_'+key).addEventListener('input',()=>{LIM['m_'+key]=50;renderMod(key);});$('mf_'+key).addEventListener('input',()=>fdSave('mf_'+key));$('mf_'+key).addEventListener('change',()=>fdSave('mf_'+key));
- const sk=fv(key,'sku');if(sk)sk.addEventListener('change',()=>{const p=getProduct(sk.value);if(m.sys)fv(key,'system').value=p?p.qty:'';if(m.autoPrice&&p&&!fv(key,'price').value)fv(key,'price').value=p.price||'';});}
-function modReset(key){const m=MODS[key];ME[key]=null;$('mf_'+key).reset();m.f.forEach(f=>{if(f.t==='date'&&f.r)fv(key,f.k).value=today();});$('mt_'+key).textContent='Add '+m.n;$('ms_'+key).textContent='Save';$('mc_'+key).classList.add('hidden');}
-function modEdit(key,k){const r=db.recs[key].find(x=>x.k===k);if(!r)return;ME[key]=r;MODS[key].f.forEach(f=>{fv(key,f.k).value=r[f.k]??'';});$('mt_'+key).textContent='Edit '+MODS[key].n;$('ms_'+key).textContent='Update';$('mc_'+key).classList.remove('hidden');window.scrollTo(0,0);}
-const netOf=(m,o,n)=>{const d={},add=(r,sg)=>{const e=r&&m.eff?m.eff(r):null;if(e&&e.sku)d[e.sku]=(d[e.sku]||0)+sg*e.d;};add(o,-1);add(n,1);return d;};
-function checkNet(net,lenient){for(const [sku,d] of Object.entries(net)){if(!d)continue;const p=getProduct(sku);if(!p){if(lenient)continue;return sku+' inventory me nahi mila.';}if(d<0&&Number(p.qty)+d<0)return `${sku}: stock kam hai. Available ${p.qty}, chahiye ${-d}.`;}return '';}
-function applyNet(m,net,ref,note){for(const [sku,d] of Object.entries(net)){if(!d)continue;const p=getProduct(sku);if(!p)continue;const before=Number(p.qty),after=before+d;p.qty=after;db.movements.unshift({date:new Date().toISOString(),sku:p.sku,product:p.name,type:m.ty,qty:Math.abs(d),delta:d,before,after,reference:ref,notes:note});}}
-function modCommit(key,old,rec){const m=MODS[key];
- if(!recsReady){alert('Supabase me "records" table nahi mili. supabase_setup.sql dobara run karo aur page refresh karo.');return false;}
- const net=netOf(m,old,rec),err=checkNet(net);if(err){alert(err);return false;}
- applyNet(m,net,m.t+(rec.customer?' - '+rec.customer:rec.supplier?' - '+rec.supplier:''),m.t+(old?' updated':' added'));
- if(old)Object.assign(old,rec);else db.recs[key].unshift(rec);
- log(m.t+(old?' updated':' added'),rec.sku||'',rec.customer||rec.supplier||rec.model||rec.asin||'');saveDB();renderAll();return true;}
-function modSave(key){const m=MODS[key],rec={};
- for(const f of m.f){let v=fv(key,f.k).value;
-  if(f.t==='int'||f.t==='num'){if(v===''){if(f.r)return alert(f.l+' zaroori hai.');v=0;}else{v=Number(v);if(!Number.isFinite(v)||v<(f.min??0)||(f.t==='int'&&!Number.isInteger(v)))return alert(f.l+': sahi '+(f.t==='int'?'whole ':'')+'number daalo'+((f.min??0)>0?' (minimum '+f.min+')':'')+'.');}}
-  else{v=String(v).trim();if(f.r&&!v)return alert(f.l+' zaroori hai.');}
-  rec[f.k]=v;}
- if(m.sys&&fv(key,'system').value==='')return alert('Pehle product select karo.');
- const old=ME[key];rec.k=old?old.k:Date.now().toString(36)+Math.random().toString(36).slice(2,6);
- if(modCommit(key,old,rec)){modReset(key);fdClear('mf_'+key);toast(m.t+(old?' record update ho gaya.':' record save ho gaya.')+(m.eff?' Stock adjust ho gaya.':''));}}
-async function modDel(key,k){const m=MODS[key],r=db.recs[key].find(x=>x.k===k);if(!r)return;
- if(!(await askConfirm(m.t+' record delete karein?',m.eff?'Is record ka stock effect inventory me wapas ho jayega.':'Ye record delete ho jayega.','Delete',true)))return;
- const cur=db.recs[key].find(x=>x.k===k);if(!cur)return;
- const net=netOf(m,cur,null),err=checkNet(net,true);if(err)return alert(err);
- applyNet(m,net,m.t+' deleted',m.t+' record deleted');db.recs[key]=db.recs[key].filter(x=>x.k!==k);if(ME[key]&&ME[key].k===k)modReset(key);
- log(m.t+' deleted',cur.sku||'',cur.customer||cur.supplier||cur.model||cur.asin||'');saveDB();renderAll();toast(m.t+' record delete ho gaya.'+(m.eff?' Stock adjust ho gaya.':''));}
-function modRecv(key,k){const r=db.recs[key].find(x=>x.k===k);if(!r||r.status==='Received')return;if(modCommit(key,r,{...r,status:'Received'}))toast('Received: '+r.qty+' qty inventory me add ho gayi.');}
-function mcell(m,r,c){const v=c[0];
- if(v==='@prod'){const p=getProduct(r.sku);return r.sku?esc(p?p.name:r.sku)+` <span class="muted">${esc(r.sku)}</span>`:'—';}
- if(v==='@var'){const x=r.counted-r.system;return `<b style="color:${x<0?'#dc2626':x>0?'#16a34a':'inherit'}">${x>0?'+':''}${x}</b>`;}
- if(v==='@amt')return money((r.qty||0)*(r.price||0));
- if(v==='@tot')return '¥'+((r.qty||0)*(r.cny||0)+Number(r.freight||0)).toFixed(2);
- if(v==='@stock'){const p=getProduct(r.sku);return p?p.qty:'—';}
- const x=r[v];if(c[2]==='m')return money(x||0);if(c[2]==='d')return x?esc(String(x).split('-').reverse().join('-')):'—';return esc(x??'');}
-function renderMod(key){const m=MODS[key];if(!$('mt_'+key))return;
- $('mn_'+key).textContent=m.hint+(recsReady?'':' ⚠ Supabase me supabase_setup.sql dobara run karo, tabhi ye section save hoga.');
- m.f.filter(f=>f.t==='prod').forEach(f=>{const el=fv(key,f.k),v=el.value,o=prodOpts();if(el._o!==o){el.innerHTML=o;el._o=o;}el.value=v;});
- const q=($('mq_'+key).value||'').toLowerCase(),list=(db.recs[key]||[]).filter(r=>JSON.stringify(r).toLowerCase().includes(q)||(r.sku&&((getProduct(r.sku)||{}).name||'').toLowerCase().includes(q)));
- $('mtab_'+key).innerHTML=tableOrEmpty([...m.cols.map(c=>c[1]),'Actions'],list.slice(0,LIM['m_'+key]||(LIM['m_'+key]=50)).map(r=>`<tr>${m.cols.map(c=>`<td>${mcell(m,r,c)}</td>`).join('')}<td style="white-space:nowrap">${key==='china'&&r.status!=='Received'?`<button class="small" onclick="modRecv('china','${r.k}')">Received</button> `:''}<button class="secondary small" onclick="modEdit('${key}','${r.k}')">Edit</button> <button class="danger small" onclick="modDel('${key}','${r.k}')">Delete</button></td></tr>`))+moreBtn('m_'+key,list.length,`renderMod('${key}')`);}
-function renderMods(){Object.keys(MODS).forEach(renderMod);}
-Object.keys(MODS).forEach(mountMod);
-let chBulk={rows:[],sig:'',busy:false};const usedSigs=new Set();
-function saveSheet(data,name,sheet){if(window.XLSX){const ws=XLSX.utils.aoa_to_sheet(data),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,sheet);XLSX.writeFile(wb,name+'.xlsx');}else downloadBlob('\ufeff'+data.map(r=>r.map(csvEscape).join(',')).join('\r\n'),'text/csv;charset=utf-8',name+'.csv');}
-function downloadChTemplate(){saveSheet([['item_code','product_name','size','pcs','qty'],['ITM-001','Claw Clip Black','M',12,5]],'challan-bulk-upload-template','Challan');}
-async function readRowsFromFile(file){let rows;if(file.name.toLowerCase().endsWith('.csv')){rows=parseCSV(await file.text());}else{if(!window.XLSX)throw new Error('Excel library load nahi hui. Internet check karo, ya file CSV me save karke upload karo.');const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});}if(!rows.length)throw new Error('File me data rows nahi mili.');return rows;}
-function chbRow(r,i){const n={};Object.keys(r).forEach(k=>n[normKey(k)]=r[k]);const g=(...ks)=>{for(const k of ks)if(n[k]!==undefined)return String(n[k]??'').trim();return '';};
- const o={rowNo:i+2,ic:g('item code','itemcode'),fname:g('product name','name'),fsize:g('size'),pcs:g('pcs'),qty:g('qty','quantity'),errors:[],warn:[]};
- if(!o.ic)o.errors.push('item_code missing');
- else{const m=db.products.filter(p=>p.item_code&&p.item_code.toLowerCase()===o.ic.toLowerCase());if(m.length>1)o.errors.push('Ye item_code Inventory ke '+m.length+' products me hai');else if(m.length===1)o.p=m[0];else{const b=getProduct(o.ic);if(b){o.p=b;o.warn.push('SKU se match hua');}else o.errors.push('Item code Inventory me nahi mila');}}
- const q=Number(o.qty);if(o.qty===''||!Number.isInteger(q)||q<1)o.errors.push('qty whole number aur 1 ya zyada honi chahiye');else o.q=q;
- if(o.pcs!==''){const pc=Number(o.pcs);if(!Number.isInteger(pc)||pc<0)o.errors.push('pcs whole number (0 ya zyada) honi chahiye');else o.pc=pc;}
- if(o.p){o.size=o.fsize||sizeOf(o.p);if(o.fname&&o.fname.toLowerCase()!==o.p.name.toLowerCase())o.warn.push('file ka naam alag hai, Inventory ka naam use hoga');if(o.fsize&&sizeOf(o.p)&&o.fsize!==sizeOf(o.p))o.warn.push(`Inventory size ${sizeOf(o.p)} -> ${o.fsize} update hoga`);}
- return o;}
-function chbCheck(){const tot={};chBulk.rows.forEach(o=>{if(o.p&&o.q)tot[o.p.sku]=(tot[o.p.sku]||0)+o.q;});chBulk.rows.forEach(o=>{o.errors=o.errors.filter(e=>!/^Stock kam/.test(e));if(o.p&&o.q&&tot[o.p.sku]>Number(o.p.qty))o.errors.push(`Stock kam: available ${o.p.qty}, file me total ${tot[o.p.sku]}`);});}
-function renderChBulk(){if(!$('cbPreview'))return;$('cbNo').value=nextChNo();if(!$('cbDate').value)$('cbDate').value=today();
- const R=chBulk.rows;if(!R.length){$('cbSummary').innerHTML='';$('cbPreview').innerHTML='';$('cbActions').classList.add('hidden');return;}
- chbCheck();const good=R.filter(o=>!o.errors.length),bad=R.length-good.length,tq=good.reduce((a,o)=>a+o.q,0);
- $('cbSummary').innerHTML=`<div class="mini-stats"><span>Rows read: <b>${R.length}</b></span><span>Valid rows: <b>${good.length}</b></span><span class="${bad?'danger-text':''}">Rows with errors: <b>${bad}</b></span><span>Total qty (valid): <b>${tq}</b></span></div>`+(chBulk.sig&&usedSigs.has(chBulk.sig)?'<div class="notice warning">Ye file is session me pehle upload ho chuki hai. Dobara challan banane par stock phir minus hoga.</div>':'');
- $('cbPreview').innerHTML=tableOrEmpty(['Row','Item code','Product (Inventory)','Size','PCS','Qty','Stock','Status'],R.slice(0,300).map(o=>`<tr><td>${o.rowNo}</td><td>${esc(o.ic)}</td><td>${o.p?esc(o.p.name)+` <span class="muted">${esc(o.p.sku)}</span>`:'<span class="muted">—</span>'}</td><td>${esc(o.size||'')}</td><td>${esc(o.pcs)}</td><td>${esc(o.qty)}</td><td>${o.p?o.p.qty:'—'}</td><td>${o.errors.length?'<span class="pill out">'+esc(o.errors.join('; '))+'</span>':'<span class="pill ok">Ready</span>'}${o.warn.length?`<br><span class="muted">${esc(o.warn.join('; '))}</span>`:''}</td></tr>`));
- $('cbActions').classList.toggle('hidden',!good.length);$('cbCreate').textContent=`Create challan (${good.length} products${bad?', '+bad+' error rows skip':''})`;}
-function clearChBulk(){chBulk={rows:[],sig:'',busy:false};$('cbFile').value='';$('cbCompany').value='';$('cbNotes').value='';renderChBulk();}
-$('cbFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const rows=await readRowsFromFile(file),hk=Object.keys(rows[0]).map(normKey);
- if(!hk.includes('item code')&&!hk.includes('itemcode'))throw new Error('Column "item_code" file me nahi mila. Template download karke use karo.');if(!hk.includes('qty')&&!hk.includes('quantity'))throw new Error('Column "qty" file me nahi mila. Template download karke use karo.');
- chBulk={rows:rows.map(chbRow),sig:file.name+'|'+file.size+'|'+file.lastModified,busy:false};renderChBulk();}catch(err){alert('Upload error: '+err.message);}});
-async function chbCreate(){
- if(chBulk.busy)return;if(!challanReady)return alert('Challan table nahi mili. supabase_setup.sql run karo aur page refresh karo.');
- const company=$('cbCompany').value.trim(),date=$('cbDate').value;if(!company||!date)return alert('Company name aur date zaroori hai.');
- chbCheck();let good=chBulk.rows.filter(o=>!o.errors.length);const bad=chBulk.rows.length-good.length;if(!good.length)return alert('Koi valid row nahi hai.');
- const sig=chBulk.sig,st=chBulk;st.busy=true;
- try{
- if(!(await askConfirm('Challan banayein?',`${good.length} products ek hi challan me jayenge (Total qty ${good.reduce((a,o)=>a+o.q,0)}). Inventory stock automatically minus hoga.`+(bad?`\n${bad} error rows skip hongi.`:'')+(sig&&usedSigs.has(sig)?'\nDhyan: ye file pehle upload ho chuki hai.':''),'Create challan')))return;
- if(chBulk!==st)return alert('Upload ki hui file badal gayi. Dobara try karo.');
-  chbCheck();good=chBulk.rows.filter(o=>!o.errors.length);if(!good.length)return alert('Stock/data badal gaya, ab koi valid row nahi bachi. Preview dekho.');
-  const map=new Map();good.forEach(o=>{const k=o.p.sku+'|'+(o.size||'').toLowerCase(),e=map.get(k);if(e){e.qty+=o.q;if(o.pc!==undefined)e.pcs=(Number(e.pcs)||0)+o.pc;}else map.set(k,{sku:o.p.sku,item_code:o.p.item_code||o.ic,name:o.p.name,size:o.size||'',pcs:o.pc===undefined?'':o.pc,qty:o.q});});
-  const items=[...map.values()],q=sumBySku(items,{});
-  for(const k of Object.keys(q)){const p=getProduct(k);if(!p||Number(p.qty)<q[k])return alert(`${k}: stock kam hai.`);}
-  const c={no:nextChNo(),company,date,notes:$('cbNotes').value.trim(),items};
-  for(const k of Object.keys(q))chMove(getProduct(k),q[k],c,company+' (bulk upload)');
-  for(const i of items){if(i.size){const p=getProduct(i.sku);if(p&&p.size!==i.size)p.size=i.size;}}
-  db.challans.unshift(c);db.settings.nextChallan=c.no+1;if(sig)usedSigs.add(sig);
-  log('Challan created (bulk)','',`#${c.no} ${company} • ${items.length} products`);saveDB();
-  chBulk={rows:[],sig:'',busy:false};$('cbFile').value='';$('cbCompany').value='';$('cbNotes').value='';renderAll();
-  toast(`Challan #${c.no} ban gaya (${items.length} products). Inventory stock minus ho gaya.`);
- }finally{st.busy=false;}}
-$('cbCreate').addEventListener('click',chbCreate);
-
-function fdSave(id){const f=$(id);if(!f)return;if(id==='productForm'&&$('editOriginalSku').value)return;if(id.startsWith('mf_')&&ME[id.slice(3)])return;const o={};f.querySelectorAll('input,select,textarea').forEach(el=>{if(el.id&&!['file','hidden','button','submit'].includes(el.type)&&!el.readOnly)o[el.id]=el.value;});try{localStorage.setItem('stocksaathi_fd_'+id,JSON.stringify(o));}catch(e){}}
-function fdClear(id){try{localStorage.removeItem('stocksaathi_fd_'+id);}catch(e){}}
-function fdRestoreAll(){for(const id of ['productForm',...Object.keys(MODS).map(k=>'mf_'+k)]){let o=null;try{o=JSON.parse(localStorage.getItem('stocksaathi_fd_'+id)||'null');}catch(e){}if(!o)continue;if(id!=='productForm')renderMod(id.slice(3));for(const [eid,v] of Object.entries(o)){const el=$(eid);if(el&&!el.readOnly)el.value=v;}
- if(id==='productForm'){$('productFormPanel').classList.remove('hidden');$('productFormTitle').textContent='Add product';}else{const sk=fv(id.slice(3),'sku');if(sk)sk.dispatchEvent(new Event('change'));}}}
-$('productForm').addEventListener('input',()=>fdSave('productForm'));
-const BASIC_DRAFTS=['movementForm','settingsForm'];
-function restoreBasicDrafts(){for(const id of BASIC_DRAFTS){let o=null;try{o=JSON.parse(localStorage.getItem('stocksaathi_fd_'+id)||'null');}catch(e){}if(o)for(const [eid,v] of Object.entries(o)){const el=$(eid);if(el&&!el.readOnly)el.value=v;}}}
-BASIC_DRAFTS.forEach(id=>{const f=$(id);if(f){f.addEventListener('input',()=>fdSave(id));f.addEventListener('change',()=>fdSave(id));f.addEventListener('submit',()=>fdClear(id));}});
-let curTab='dashboard';const ALLTABS=['dashboard','products','movements','reports','settings','challans','bulk','audit','sofa','sales','amazon','china'],DIRTY=new Set(ALLTABS);
-const LIM={products:100,movements:100,reports:100,challans:50},DF=new Intl.DateTimeFormat();
-const moreBtn=(k,total,call)=>total>(LIM[k]||0)?`<div style="text-align:center;margin:12px"><button class="secondary" onclick="LIM['${k}']+=200;${call}">Show more (${LIM[k]} of ${total})</button></div>`:'';
-function renderTab(name){if(name==='dashboard')renderDashboard();else if(name==='products')renderProducts();else if(name==='movements'){fillSkuSelect();renderMovements();}else if(name==='reports')renderReports();else if(name==='settings')fillSettings();else if(name==='challans')renderChallans();else if(MODS[name])renderMod(name);}
-function showTab(name){document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));$('tab-'+name).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));const titles={dashboard:'Dashboard',products:'Inventory',movements:'Stock In / Out',bulk:'Bulk Upload',reports:'Reports & Backup',settings:'Settings',challans:'Challans',audit:'Inventory Audit',sofa:'Sofa Inventory',sales:'Sales',amazon:'Amazon',china:'China Planner'};$('pageTitle').textContent=titles[name];curTab=name;if(DIRTY.has(name))requestAnimationFrame(()=>{if(curTab===name&&DIRTY.delete(name))renderTab(name);});window.scrollTo(0,0);}
-document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
-function renderAll(){ALLTABS.forEach(t=>DIRTY.add(t));DIRTY.delete(curTab);optsCache=null;renderTab(curTab);}
-function renderDashboard(){
-const ps=db.products,units=ps.reduce((a,p)=>a+Number(p.qty||0),0),low=ps.filter(p=>stockStatus(p)==='low'),out=ps.filter(p=>stockStatus(p)==='out'),value=ps.reduce((a,p)=>a+Number(p.qty||0)*Number(p.cost||0),0);
-$('mProducts').textContent=ps.length;$('mUnits').textContent=units.toLocaleString('en-IN');$('mLow').textContent=low.length;$('mOut').textContent=out.length;$('mValue').textContent=money(value);$('mMoves').textContent=db.movements.length;
-const alerts=[...out,...low].slice(0,10);$('alertTable').innerHTML=tableOrEmpty(['SKU / Product','Qty','Min.','Status'],alerts.map(p=>`<tr><td><b>${esc(p.sku)}</b><br><span class="muted">${esc(p.name)}</span></td><td>${p.qty}</td><td>${p.min}</td><td>${statusPill(p)}</td></tr>`));
-$('recentActivity').innerHTML=tableOrEmpty(['Date','Action','SKU','Details'],db.activity.slice(0,8).map(a=>`<tr><td>${esc(new Date(a.date).toLocaleString())}</td><td>${esc(a.action)}</td><td>${esc(a.sku)}</td><td>${esc(a.details)}</td></tr>`));
-}
-function renderProducts(){
-const q=($('productSearch')?.value||'').toLowerCase(),f=$('stockFilter')?.value||'all';
-const ps=db.products.filter(p=>([p.sku,p.name,p.category,p.variant,p.supplier,p.location,p.item_code,p.size].join(' ').toLowerCase().includes(q))&&(f==='all'||stockStatus(p)===f));
-$('productsTable').innerHTML=tableOrEmpty(['SKU','Product','Category / Variant','Qty','Min.','Cost','Selling price','Status','Actions'],ps.slice(0,LIM.products).map(p=>`<tr><td><b>${esc(p.sku)}</b></td><td>${esc(p.name)}<br><span class="muted">${esc(p.supplier||'')}</span></td><td>${esc(p.category||'—')}<br><span class="muted">${esc(p.variant||'')}</span></td><td><b>${Number(p.qty)}</b></td><td>${Number(p.min||0)}</td><td>${money(p.cost)}</td><td>${money(p.price)}</td><td>${statusPill(p)}</td><td><button class="secondary small" onclick="editProduct('${encodeURIComponent(p.sku)}')">Edit</button> <button class="danger small" onclick="deleteProduct('${encodeURIComponent(p.sku)}')">Delete</button></td></tr>`))+moreBtn('products',ps.length,'renderProducts()');
-}
-function openProductForm(p=null){showTab('products');$('productFormPanel').classList.remove('hidden');$('productFormTitle').textContent=p?'Edit product':'Add product';$('productForm').reset();$('editOriginalSku').value=p?p.sku:'';$('pSku').value=p?.sku||'';$('pSku').readOnly=!!p;$('pName').value=p?.name||'';$('pCategory').value=p?.category||'';$('pVariant').value=p?.variant||'';$('pSize').value=p?.size||'';$('pItemCode').value=p?.item_code||'';$('pUnit').value=p?.unit||'';$('pHsn').value=p?.hsn||'';$('pSetSize').value=p?.set_size||'';$('pQty').value=p?.qty??0;$('pMin').value=p?.min??db.settings.defaultMin??5;$('pCost').value=p?.cost??0;$('pPrice').value=p?.price??0;$('pSupplier').value=p?.supplier||'';$('pLocation').value=p?.location||'';$('pStatus').value=p?.status||'Active';$('pNotes').value=p?.notes||'';$('productFormPanel').scrollIntoView({behavior:'smooth',block:'start'});}
-function closeProductForm(){$('productFormPanel').classList.add('hidden');$('pSku').readOnly=false;fdClear('productForm');}
-function editProduct(encoded){const sku=decodeURIComponent(encoded),p=getProduct(sku);if(p)openProductForm(p);}
-$('productForm').addEventListener('submit',e=>{e.preventDefault();const original=$('editOriginalSku').value,sku=$('pSku').value.trim();if(!sku){alert('SKU is required.');return;}const existing=getProduct(sku);if(existing&&sku.toLowerCase()!==original.toLowerCase()){alert('This SKU already exists. Use a unique SKU.');return;}
-const p={sku,name:$('pName').value.trim(),category:$('pCategory').value.trim(),variant:$('pVariant').value.trim(),size:$('pSize').value.trim(),item_code:$('pItemCode').value.trim(),unit:$('pUnit').value.trim(),hsn:$('pHsn').value.trim(),set_size:$('pSetSize').value.trim(),qty:Math.max(0,Math.round(Number($('pQty').value)||0)),min:Math.max(0,Math.round(Number($('pMin').value||0))),cost:Number($('pCost').value||0),price:Number($('pPrice').value||0),supplier:$('pSupplier').value.trim(),location:$('pLocation').value.trim(),status:$('pStatus').value,notes:$('pNotes').value.trim()};
-if(original){const old=getProduct(original);if(old&&Number(old.qty)!==p.qty){db.movements.unshift({date:new Date().toISOString(),sku,product:p.name,type:'ADJUST',qty:Math.abs(p.qty-Number(old.qty)),delta:p.qty-Number(old.qty),before:Number(old.qty),after:p.qty,reference:'Product edit',notes:'Quantity changed through product edit'});}const i=db.products.findIndex(x=>x.sku.toLowerCase()===original.toLowerCase());if(i>=0)db.products[i]=p;log('Product updated',sku,p.name);}else{if(existing){alert('SKU already exists.');return;}db.products.push(p);log('Product added',sku,p.name);}
-saveDB();closeProductForm();renderAll();});
-function deleteProduct(encoded){const sku=decodeURIComponent(encoded),p=getProduct(sku);if(!p)return;if(!confirm(`Delete ${p.name} (${p.sku}) from product list? Existing movement history will remain.`))return;db.products=db.products.filter(x=>x.sku.toLowerCase()!==sku.toLowerCase());log('Product deleted',sku,p.name);saveDB();renderAll();}
-function fillSkuSelect(){const s=$('mvSku'),old=s.value,o=prodOpts();if(s._o!==o){s.innerHTML=o;s._o=o;}if(getProduct(old))s.value=old;}
-$('mvDate').value=today();
-$('movementForm').addEventListener('submit',e=>{e.preventDefault();const sku=$('mvSku').value,p=getProduct(sku),type=$('mvType').value,qty=Number($('mvQty').value);if(!p)return alert('Choose a product first.');if(!Number.isInteger(qty)||qty<1)return alert('Quantity must be a whole number greater than zero.');
-let delta=qty;if(type==='SALE'||type==='DAMAGE')delta=-qty;if(type==='ADJUST'){const raw=prompt('Manual adjustment: enter quantity change. Use positive to add, negative to remove. Example: -3');if(raw===null)return;delta=Number(raw);if(!Number.isInteger(delta)||delta===0)return alert('Enter a non-zero whole number.');}
-const before=Number(p.qty),after=before+delta;if(after<0)return alert(`Not enough stock. Available: ${before}. Stock cannot go below zero.`);
-p.qty=after;const movement={date:new Date($('mvDate').value+'T12:00:00').toISOString(),sku,product:p.name,type,qty:Math.abs(delta),delta,before,after,reference:$('mvReference').value.trim(),notes:$('mvNotes').value.trim()};db.movements.unshift(movement);log('Stock '+type,sku,`${before} → ${after}; ${movement.notes||movement.reference||''}`);saveDB();$('movementForm').reset();$('mvDate').value=today();$('mvQty').value=1;renderAll();alert(`Stock updated. New quantity for ${sku}: ${after}`);});
-function renderMovements(){const q=($('movementSearch')?.value||'').toLowerCase();const ms=q?db.movements.filter(m=>[m.sku,m.product,m.type,m.reference,m.notes].join(' ').toLowerCase().includes(q)):db.movements;$('movementsTable').innerHTML=tableOrEmpty(['Date','SKU / Product','Type','Change','Before → After','Reference','Notes'],ms.slice(0,LIM.movements).map(m=>`<tr><td>${esc(DF.format(new Date(m.date)))}</td><td><b>${esc(m.sku)}</b><br><span class="muted">${esc(m.product||'')}</span></td><td>${esc(m.type)}</td><td class="${Number(m.delta)<0?'danger-text':''}">${Number(m.delta)>0?'+':''}${Number(m.delta??m.qty)}</td><td>${m.before??'—'} → ${m.after??'—'}</td><td>${esc(m.reference||'—')}</td><td>${esc(m.notes||'—')}</td></tr>`))+moreBtn('movements',ms.length,'renderMovements()');}
-function renderReports(){const ps=db.products;const cost=ps.reduce((a,p)=>a+Number(p.qty||0)*Number(p.cost||0),0),sales=ps.reduce((a,p)=>a+Number(p.qty||0)*Number(p.price||0),0);$('rCost').textContent=money(cost);$('rSales').textContent=money(sales);$('rLow').textContent=ps.filter(p=>stockStatus(p)==='low'||stockStatus(p)==='out').length;$('rLog').textContent=db.activity.length;$('reportTable').innerHTML=tableOrEmpty(['SKU','Product','Qty','Purchase cost','Stock cost value','Selling price','Potential sales value'],ps.slice(0,LIM.reports).map(p=>`<tr><td>${esc(p.sku)}</td><td>${esc(p.name)}</td><td>${p.qty}</td><td>${money(p.cost)}</td><td>${money(Number(p.qty)*Number(p.cost))}</td><td>${money(p.price)}</td><td>${money(Number(p.qty)*Number(p.price))}</td></tr>`))+moreBtn('reports',ps.length,'renderReports()');}
-function fillSettings(){$('storeName').value=db.settings.storeName||'';$('defaultMin').value=db.settings.defaultMin??5;$('currency').value=db.settings.currency||'INR';let d=null;try{d=JSON.parse(localStorage.getItem('stocksaathi_fd_settingsForm')||'null');}catch(e){}if(d)for(const [id,v] of Object.entries(d)){const el=$(id);if(el&&!el.readOnly)el.value=v;}}
-$('settingsForm').addEventListener('submit',e=>{e.preventDefault();db.settings={nextChallan:db.settings.nextChallan,storeName:$('storeName').value.trim(),defaultMin:Number($('defaultMin').value||0),currency:'INR'};log('Settings updated','',db.settings.storeName);saveDB();alert('Settings saved.');});
-function csvEscape(v){const s=String(v??'');return '"'+s.replace(/"/g,'""')+'"';}
-function downloadBlob(content,type,filename){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function downloadBackup(){downloadBlob(JSON.stringify(db,null,2),'application/json',`genius-as-inventory-backup-${today()}.json`);}
-function exportProductsCSV(){const cols=['SKU','Product Name','Category','Variant','Quantity','Minimum Stock','Purchase Price','Selling Price','Supplier','Location','Status','Notes'];const rows=db.products.map(p=>[p.sku,p.name,p.category,p.variant,p.qty,p.min,p.cost,p.price,p.supplier,p.location,p.status,p.notes]);downloadBlob('\ufeff'+[cols,...rows].map(r=>r.map(csvEscape).join(',')).join('\r\n'),'text/csv;charset=utf-8',`inventory-products-${today()}.csv`);}
-function exportMovementsCSV(){const cols=['Date','SKU','Product','Type','Quantity Change','Before','After','Reference','Notes'];const rows=db.movements.map(m=>[m.date,m.sku,m.product,m.type,m.delta??m.qty,m.before,m.after,m.reference,m.notes]);downloadBlob('\ufeff'+[cols,...rows].map(r=>r.map(csvEscape).join(',')).join('\r\n'),'text/csv;charset=utf-8',`stock-movements-${today()}.csv`);}
-function exportActivityCSV(){const cols=['Date','Action','SKU','Details'];const rows=db.activity.map(a=>[a.date,a.action,a.sku,a.details]);downloadBlob('\ufeff'+[cols,...rows].map(r=>r.map(csvEscape).join(',')).join('\r\n'),'text/csv;charset=utf-8',`inventory-activity-${today()}.csv`);}
-function downloadTemplate(){const data=[['action','item_code','sku','name','category','color','qty','unit','price','hsn','location','set_size'],['add','ITM-001','CLIP-BLK-01','Claw Clip Black','Accessories','Black',25,'pcs',99,'7117','Rack A','12']];if(window.XLSX){const ws=XLSX.utils.aoa_to_sheet(data),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Products');XLSX.writeFile(wb,'inventory-bulk-upload-template.xlsx');}else downloadBlob('\ufeff'+data.map(r=>r.map(csvEscape).join(',')).join('\r\n'),'text/csv;charset=utf-8','inventory-bulk-upload-template.csv');}
-const aliases={action:['action'],item_code:['item code','itemcode'],sku:['sku'],name:['name','product name'],category:['category'],color:['color','colour'],qty:['qty','quantity'],unit:['unit'],price:['price'],hsn:['hsn','hsn code'],location:['location'],set_size:['set size','setsize']};
-function normKey(k){return String(k??'').toLowerCase().trim().replace(/[_-]+/g,' ').replace(/\s+/g,' ');}
-function rowToProduct(row){const n={};Object.keys(row).forEach(k=>n[normKey(k)]=row[k]);const o={};
- for(const [f,opts] of Object.entries(aliases)){const key=Object.keys(n).find(k=>opts.includes(k));o[f]=key!==undefined?String(n[key]??'').trim():'';}
- o.action=o.action.toLowerCase();o.sku=o.sku||o.item_code;o.errors=[];
- if(!['','add','update'].includes(o.action))o.errors.push('action sirf add / update (ya khaali) ho sakta hai');
- if(!o.sku)o.errors.push('sku / item_code missing');
- o.hasQty=o.qty!=='';o.qtyN=o.hasQty?Number(o.qty):null;if(o.hasQty&&(!Number.isFinite(o.qtyN)||o.qtyN<0||!Number.isInteger(o.qtyN)))o.errors.push('qty whole number ≥ 0 honi chahiye');
- o.hasPrice=o.price!=='';o.priceN=o.hasPrice?Number(o.price):null;if(o.hasPrice&&(!Number.isFinite(o.priceN)||o.priceN<0))o.errors.push('price galat hai');
- const old=o.sku?getProduct(o.sku):null;
- if(o.action==='add'&&old)o.errors.push('sku already exists (action=add)');
- if(o.action==='update'&&o.sku&&!old)o.errors.push('sku inventory me nahi hai (action=update)');
- if(!old&&!o.name)o.errors.push('naye product ke liye name zaroori hai');
- return o;}
-$('bulkFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{let rows;if(file.name.toLowerCase().endsWith('.csv')){const text=await file.text();rows=parseCSV(text);}else{if(!window.XLSX)throw new Error('Excel library could not load. Check internet connection, or save the file as CSV and upload again.');const buf=await file.arrayBuffer(),wb=XLSX.read(buf,{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});}if(!rows.length)throw new Error('No data rows found. Check the first sheet and headings.');const hk=Object.keys(rows[0]).map(normKey);if(!hk.includes('sku')&&!hk.includes('item code'))throw new Error('Column "sku" (ya "item_code") file me nahi mila. Template download karke use karo.');pendingBulk=rows.map((r,i)=>({...rowToProduct(r),rowNo:i+2}));const seen=new Set();pendingBulk.forEach(p=>{const k=p.sku.toLowerCase();if(k&&seen.has(k))p.errors.push('Duplicate SKU in uploaded file');if(k)seen.add(k);});renderBulkPreview();}catch(err){alert('Upload error: '+err.message);} });
-function parseCSV(text){const rows=[];let row=[],field='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++;}else if(c==='"')quoted=false;else field+=c;}else{if(c==='"')quoted=true;else if(c===','){row.push(field);field='';}else if(c==='\n'){row.push(field.replace(/\r$/,''));if(row.some(x=>x!==''))rows.push(row);row=[];field='';}else field+=c;}}row.push(field.replace(/\r$/,''));if(row.some(x=>x!==''))rows.push(row);if(!rows.length)return[];const headers=rows.shift().map(h=>String(h).replace(/^\ufeff/,''));return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]??''])));}
-function renderBulkPreview(){const valid=pendingBulk.filter(p=>!p.errors.length),invalid=pendingBulk.length-valid.length;
- $('bulkSummary').innerHTML=`<div class="mini-stats"><span>Rows read: <b>${pendingBulk.length}</b></span><span>Valid rows: <b>${valid.length}</b></span><span class="${invalid?'danger-text':''}">Rows with errors: <b>${invalid}</b></span></div>`;
- $('bulkPreview').innerHTML=tableOrEmpty(['Row','Action','SKU','Name','Qty','Result','Validation'],pendingBulk.slice(0,300).map(p=>`<tr><td>${p.rowNo}</td><td>${esc(p.action||'auto')}</td><td>${esc(p.sku)}</td><td>${esc(p.name)}</td><td>${esc(p.qty)}</td><td>${getProduct(p.sku)?'Update existing':'Add new'}</td><td>${p.errors.length?'<span class="pill out">'+esc(p.errors.join('; '))+'</span>':'<span class="pill ok">Ready</span>'}</td></tr>`));
- $('bulkActions').classList.toggle('hidden',!pendingBulk.length);$('importValidBtn').textContent=`Import ${valid.length} valid rows`;$('importValidBtn').disabled=!valid.length;if(pendingBulk.length>300)$('bulkSummary').innerHTML+=`<p class="hint">Showing first 300 rows in preview; all ${pendingBulk.length} rows will be validated.</p>`;}
-async function importBulk(){const valid=pendingBulk.filter(p=>!p.errors.length);if(!valid.length)return alert('No valid rows to import.');
- const upd=valid.filter(p=>getProduct(p.sku)).length;
- if(!(await askConfirm('Bulk import',`${valid.length} valid rows import karein?\n${valid.length-upd} naye products add honge, ${upd} existing products update honge.\nUpdate me sirf file ki bhari hui cells badalti hain (khaali cell se purana data nahi hatta).`,'Import')))return;
- valid.forEach(p=>{const fl={};if(p.item_code)fl.item_code=p.item_code;if(p.name)fl.name=p.name;if(p.category)fl.category=p.category;if(p.color)fl.variant=p.color;if(p.unit)fl.unit=p.unit;if(p.hsn)fl.hsn=p.hsn;if(p.location)fl.location=p.location;if(p.set_size)fl.set_size=p.set_size;if(p.hasPrice)fl.price=p.priceN;
-  const old=getProduct(p.sku);
-  if(old){if(p.hasQty&&Number(old.qty)!==p.qtyN){db.movements.unshift({date:new Date().toISOString(),sku:old.sku,product:old.name,type:'BULK_UPDATE',qty:Math.abs(p.qtyN-old.qty),delta:p.qtyN-old.qty,before:Number(old.qty),after:p.qtyN,reference:'Bulk upload',notes:'Quantity set from imported file'});fl.qty=p.qtyN;}Object.assign(old,fl);log('Bulk product updated',p.sku,old.name);}
-  else{db.products.push({sku:p.sku,name:p.name,category:'',variant:'',size:'',item_code:'',unit:'',hsn:'',set_size:'',qty:p.hasQty?p.qtyN:0,min:Number(db.settings.defaultMin||5),cost:0,price:0,supplier:'',location:'',status:'Active',notes:'',...fl});log('Bulk product added',p.sku,p.name);}});
- saveDB();pendingBulk=[];$('bulkFile').value='';$('bulkPreview').innerHTML='';$('bulkSummary').innerHTML='<div class="notice">Import complete. Products aur stock Supabase me save ho gaye.</div>';$('bulkActions').classList.add('hidden');renderAll();}
-function clearBulk(){pendingBulk=[];$('bulkFile').value='';$('bulkPreview').innerHTML='';$('bulkSummary').innerHTML='';$('bulkActions').classList.add('hidden');}
-$('restoreFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!x||!Array.isArray(x.products)||!Array.isArray(x.movements)||!Array.isArray(x.activity))throw new Error('This does not look like a valid Genius A.S Inventory full backup.');if(!confirm(`Restore backup containing ${x.products.length} products? This will replace the current data. Download a backup of current data first if needed.`))return;db={products:x.products,challans:Array.isArray(x.challans)?x.challans:[],recs:(()=>{const o={sales:[],audit:[],sofa:[],amazon:[],china:[]};Object.entries(x.recs||{}).forEach(([k,a])=>{o[k]=(a||[]).map(({id,...r})=>r);});return o;})(),movements:x.movements.map(({id,...m})=>m),activity:x.activity.map(({id,...a})=>a),settings:x.settings||{storeName:'',currency:'INR',defaultMin:5},updatedAt:x.updatedAt||null};saveDB('Backup restored');renderAll();alert('Backup restored successfully.');}catch(err){alert('Restore failed: '+err.message);}finally{e.target.value='';}});
-function resetAll(){if(!confirm('Delete ALL products, movements, activity and settings from this browser? This cannot be undone without a backup.'))return;if(!confirm('Final confirmation: permanently delete local inventory data?'))return;db={products:[],challans:[],recs:{sales:[],audit:[],sofa:[],amazon:[],china:[]},movements:[],activity:[],settings:{storeName:'',currency:'INR',defaultMin:5},updatedAt:null};saveDB('Data reset');renderAll();showTab('dashboard');}
-$('todayLabel').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});
-boot();
-</script>
+  <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
