@@ -1,4 +1,4 @@
-/* Genius A.S Inventory — Fast Cloud Edition */
+/* Genius A.S Inventory Pro — Fast Cloud Edition */
 'use strict';
 
 const DBKEY = 'stocksaathi_inventory_v1';
@@ -7,6 +7,7 @@ const CFG_K = 'stocksaathi_sb_cfg';
 const CACHE_K = 'stocksaathi_cache';
 const PEND_K = 'stocksaathi_pending';
 const DRAFT_K = 'stocksaathi_chdraft';
+const THEME_K = 'stocksaathi_theme';
 const SUPABASE_URL = '';
 const SUPABASE_KEY = '';
 
@@ -42,6 +43,7 @@ const ALLTABS = ['dashboard', 'products', 'movements', 'reports', 'settings', 'c
 const DIRTY = new Set(ALLTABS);
 const LIM = { products: 100, movements: 100, reports: 100, challans: 50 };
 const DF = new Intl.DateTimeFormat();
+let prodSort = { col: 'sku', dir: 1 };
 
 // O(1) lookup caches rebuilt on data mutations
 let skuMap = new Map();
@@ -64,6 +66,27 @@ function debounce(fn, ms) {
   };
 }
 
+// Theme management
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  if (isDark) document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  const ico = $('themeIco');
+  if (ico) {
+    ico.innerHTML = isDark
+      ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
+      : '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
+  }
+}
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem(THEME_K, next); } catch (e) {}
+  applyTheme(next);
+}
+
+applyTheme((() => { try { return localStorage.getItem(THEME_K) || 'light'; } catch (e) { return 'light'; } })());
+
 function setStatus(text, mode = 'ok') {
   const el = $('saveStatus');
   if (!el) return;
@@ -82,7 +105,7 @@ function toggleSidebar(open) {
   bdEl.classList.toggle('hidden', !show);
 }
 
-// Toast & in-app dialogs (never block main thread with window.alert/confirm/prompt)
+// Toast & in-app dialogs
 function toast(msg, type = 'info') {
   const t = $('toast');
   if (!t) return;
@@ -201,6 +224,88 @@ function rebuildIndexes() {
 
 function getProduct(sku) {
   return skuMap.get(String(sku || '').trim().toLowerCase());
+}
+
+// Searchable product picker attached alongside <select>
+function enhanceProdSelect(sel) {
+  if (!sel || sel._pickerAttached) return;
+  sel._pickerAttached = true;
+  const wrap = document.createElement('div');
+  wrap.className = 'prod-picker';
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.autocomplete = 'off';
+  inp.placeholder = 'Type SKU or product name…';
+  inp.setAttribute('aria-label', sel.getAttribute('aria-label') || 'Search and select product');
+  const sug = document.createElement('div');
+  sug.className = 'prod-picker-sug hidden';
+
+  sel.style.display = 'none';
+  sel.parentNode.insertBefore(wrap, sel);
+  wrap.appendChild(inp);
+  wrap.appendChild(sug);
+  wrap.appendChild(sel);
+
+  let idx = -1;
+  const syncInputFromSelect = () => {
+    const p = getProduct(sel.value);
+    inp.value = p ? `${p.sku} — ${p.name} (stock ${p.qty})` : '';
+  };
+
+  const showList = () => {
+    const q = inp.value.trim().toLowerCase();
+    const cleanQ = q.includes(' — ') ? q.split(' — ')[0].trim() : q;
+    const sw = p => (p.name.toLowerCase().startsWith(cleanQ) || p.sku.toLowerCase().startsWith(cleanQ)) ? 1 : 0;
+    const matches = db.products
+      .filter(p => !cleanQ || (p.sku + ' ' + p.name + ' ' + (p.category || '') + ' ' + (p.item_code || '')).toLowerCase().includes(cleanQ))
+      .sort((a, b) => sw(b) - sw(a))
+      .slice(0, 12);
+    idx = -1;
+    sug.innerHTML = matches.length
+      ? matches.map(p => `<div class="prod-picker-item" data-sku="${esc(p.sku)}"><b>${esc(p.name)}</b> <span class="muted">${esc(p.sku)}${p.size ? ' • ' + esc(p.size) : ''} • stock ${p.qty}</span></div>`).join('')
+      : '<div class="muted" style="padding:8px 11px">No matching products</div>';
+    sug.classList.remove('hidden');
+  };
+
+  const pickSku = sku => {
+    sel.value = sku;
+    syncInputFromSelect();
+    sug.classList.add('hidden');
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+
+  inp.addEventListener('focus', () => { inp.select(); showList(); });
+  inp.addEventListener('input', () => {
+    if (!inp.value.trim()) { sel.value = ''; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+    showList();
+  });
+  inp.addEventListener('blur', () => setTimeout(() => { sug.classList.add('hidden'); syncInputFromSelect(); }, 150));
+  sug.addEventListener('mousedown', e => {
+    const item = e.target.closest('.prod-picker-item');
+    if (!item) return;
+    e.preventDefault();
+    pickSku(item.dataset.sku);
+  });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (sug.classList.contains('hidden')) showList();
+      const items = [...sug.querySelectorAll('.prod-picker-item')];
+      if (!items.length) return;
+      e.preventDefault();
+      idx = e.key === 'ArrowDown' ? (idx + 1) % items.length : (idx <= 0 ? items.length - 1 : idx - 1);
+      items.forEach((x, i) => x.classList.toggle('act', i === idx));
+    } else if (e.key === 'Enter' && !sug.classList.contains('hidden')) {
+      const items = [...sug.querySelectorAll('.prod-picker-item')];
+      if (items.length) {
+        e.preventDefault();
+        pickSku((idx >= 0 && items[idx] ? items[idx] : items[0]).dataset.sku);
+      }
+    } else if (e.key === 'Escape') {
+      sug.classList.add('hidden');
+    }
+  });
+
+  sel._syncPicker = syncInputFromSelect;
 }
 
 const pRow = p => ({
@@ -368,6 +473,21 @@ window.addEventListener('online', () => {
   if (uid && (failed || localStorage.getItem(PEND_K))) saveDB();
 });
 
+async function manualRefresh() {
+  if (!sb) return;
+  if (pend > 0) return toast('Save chal raha hai, kuch seconds baad refresh karein.', 'warn');
+  setStatus('Cloud syncing…', 'syncing');
+  try {
+    await loadDB();
+    renderAll();
+    setStatus('Connected · ' + hhmm(), 'ok');
+    toast('Cloud data refreshed.');
+  } catch (e) {
+    setStatus('Cloud offline · Local active', 'warn');
+    toast('Refresh failed: ' + (e.message || e), 'error');
+  }
+}
+
 async function syncRecs() {
   if (!recsReady) return;
   const all = [];
@@ -512,6 +632,7 @@ function useLocalOnly() {
   $('auth').classList.add('hidden');
   sb = null;
   uid = null;
+  $('syncBtn').classList.add('hidden');
   setStatus('Local auto-save · ' + hhmm(), 'ok');
 }
 
@@ -520,7 +641,6 @@ async function boot() {
   try { c = JSON.parse(localStorage.getItem(CFG_K) || 'null'); } catch (e) {}
   c = c || { url: SUPABASE_URL, key: SUPABASE_KEY };
 
-  // Instant cache-first render
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(CACHE_K) || 'null'); } catch (e) {}
   if (cached && cached.db) {
@@ -534,6 +654,7 @@ async function boot() {
     ? window.supabase.createClient(c.url, c.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
     : null;
 
+  $('syncBtn').classList.toggle('hidden', !sb);
   if (!sb) return;
 
   try { Object.keys(localStorage).filter(k => /^sb-.*-auth-token$/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
@@ -617,10 +738,53 @@ function statusPill(p) {
   return `<span class="pill ${s}">${s === 'out' ? 'Out of stock' : s === 'low' ? 'Low stock' : 'In stock'}</span>`;
 }
 
-function tableOrEmpty(headers, rows) {
-  if (!rows.length) return '<div class="empty">No records yet.</div>';
-  return '<div class="table-wrap"><table><thead><tr>' + headers.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+function tableOrEmpty(headers, rows, emptyMsg = 'No records yet.') {
+  if (!rows.length) return `<div class="empty">${emptyMsg}</div>`;
+  return '<div class="table-wrap"><table><thead><tr>' + headers.map(h => typeof h === 'string' ? '<th>' + h + '</th>' : `<th class="sortable" onclick="${h.click}">${h.label}${h.ind || ''}</th>`).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
 }
+
+// Global Quick Jump Search
+function updateGlobalSearch() {
+  const q = ($('globalSearch').value || '').trim().toLowerCase();
+  const box = $('globalSug');
+  if (!q) { box.classList.add('hidden'); return; }
+  const pMatches = db.products
+    .filter(p => (p.sku + ' ' + p.name + ' ' + (p.item_code || '') + ' ' + (p.category || '')).toLowerCase().includes(q))
+    .slice(0, 5);
+  const cMatches = db.challans
+    .filter(c => ('#' + c.no + ' ' + c.company + ' ' + (c.notes || '')).toLowerCase().includes(q))
+    .slice(0, 4);
+
+  const items = [
+    ...pMatches.map(p => `<div class="global-sug-item" data-act="prod" data-val="${esc(p.sku)}"><div><b>${esc(p.name)}</b> <span class="muted">${esc(p.sku)}</span></div><span class="pill ${stockStatus(p)}">${p.qty}</span></div>`),
+    ...cMatches.map(c => `<div class="global-sug-item" data-act="ch" data-val="${c.no}"><div><b>Challan #${c.no}</b> <span class="muted">${esc(c.company)}</span></div><span class="muted">${esc(String(c.date).split('-').reverse().join('-'))}</span></div>`)
+  ];
+  box.innerHTML = items.length ? items.join('') : '<div class="muted" style="padding:10px 12px">No matching SKU or Challan</div>';
+  box.classList.remove('hidden');
+}
+
+$('globalSearch').addEventListener('input', debounce(updateGlobalSearch, 110));
+$('globalSearch').addEventListener('focus', updateGlobalSearch);
+$('globalSearch').addEventListener('blur', () => setTimeout(() => $('globalSug').classList.add('hidden'), 150));
+$('globalSug').addEventListener('mousedown', e => {
+  const it = e.target.closest('.global-sug-item');
+  if (!it) return;
+  e.preventDefault();
+  $('globalSug').classList.add('hidden');
+  $('globalSearch').value = '';
+  if (it.dataset.act === 'prod') {
+    showTab('products');
+    $('stockFilter').value = 'all';
+    $('productSearch').value = it.dataset.val;
+    LIM.products = 100;
+    renderProducts();
+  } else if (it.dataset.act === 'ch') {
+    showTab('challans');
+    $('challanSearch').value = it.dataset.val;
+    LIM.challans = 50;
+    renderChallans();
+  }
+});
 
 // Challans
 const nextChNo = () => db.challans.length ? Math.max(...db.challans.map(c => c.no)) + 1 : 101;
@@ -650,12 +814,22 @@ function findProd(t) {
 
 function chHint(r) {
   const t = r.querySelector('.chName').value.trim();
+  const q = Number(r.querySelector('.chQty').value) || 0;
   const h = r.querySelector('.chHint');
   const p = findProd(t);
-  h.textContent = !t ? '' : p
-    ? `Inventory product • SKU ${p.sku} • stock ${p.qty}` + (sizeOf(p) ? ` • saved size ${sizeOf(p)}` : '')
-    : 'Inventory me nahi mila: custom item (stock adjust nahi hoga). Suggestion list se select karo';
-  h.style.color = (!t || p) ? '' : '#b45309';
+  if (!t) { h.textContent = ''; h.style.color = ''; return; }
+  if (!p) {
+    h.textContent = 'Inventory me nahi mila: custom item (stock adjust nahi hoga). Suggestion list se select karo';
+    h.style.color = 'var(--amber)';
+    return;
+  }
+  if (chEditNo === null && q > Number(p.qty)) {
+    h.textContent = `⚠ Stock kam hai! SKU ${p.sku} • Available: ${p.qty}, Chahiye: ${q}`;
+    h.style.color = 'var(--red)';
+  } else {
+    h.textContent = `Inventory product • SKU ${p.sku} • stock ${p.qty}` + (sizeOf(p) ? ` • saved size ${sizeOf(p)}` : '');
+    h.style.color = '';
+  }
 }
 
 function relink(r) {
@@ -902,6 +1076,24 @@ function editChallan(no) {
   window.scrollTo(0, 0);
 }
 
+function duplicateChallan(no) {
+  const c = db.challans.find(x => x.no === no);
+  if (!c) return;
+  showTab('challans');
+  resetChForm();
+  $('chCompany').value = c.company;
+  $('chDate').value = today();
+  $('chNotes').value = c.notes || '';
+  $('chItems').innerHTML = '';
+  c.items.forEach(i => {
+    const p = i.sku && getProduct(i.sku);
+    addChRow(p ? chLabel(p) : i.name, i.qty, i.size || '', i.pcs === undefined ? '' : i.pcs);
+  });
+  saveDraft();
+  window.scrollTo(0, 0);
+  toast(`Challan #${no} copied into new form.`);
+}
+
 function printChallan(no) {
   const c = db.challans.find(x => x.no === no);
   if (!c) return;
@@ -1058,14 +1250,14 @@ function renderChallans() {
         ? `<input id="qe_${c.no}_${x}" aria-label="Edit quantity" type="number" min="1" step="1" value="${i.qty}" style="width:70px;padding:4px 6px" ${key}> <button type="button" class="small" onclick="saveQtyEdit(${c.no},${x})">Save</button> <button type="button" class="secondary small" onclick="cancelQtyEdit()">✕</button>`
         : `<b class="num">${i.qty}</b> <button type="button" class="secondary small" title="Size / Quantity edit karo" onclick="startQtyEdit(${c.no},${x})">Edit</button>`;
       const head = x === 0 ? `<td${rs}><b>#${c.no}</b></td><td${rs}>${esc(String(c.date).split('-').reverse().join('-'))}</td><td${rs}>${esc(c.company)}${c.notes ? `<br><span class="muted">${esc(c.notes)}</span>` : ''}</td>` : '';
-      const tail = x === 0 ? `<td${rs} class="num"><b>${tot}</b></td><td${rs} style="white-space:nowrap"><button type="button" class="secondary small" onclick="printChallan(${c.no})">Print</button> <button type="button" class="secondary small" onclick="editChallan(${c.no})">Edit</button> <button type="button" class="danger small" onclick="delChallan(${c.no})">Delete</button></td>` : '';
+      const tail = x === 0 ? `<td${rs} class="num"><b>${tot}</b></td><td${rs} style="white-space:nowrap"><button type="button" class="secondary small" onclick="printChallan(${c.no})">Print</button> <button type="button" class="secondary small" onclick="duplicateChallan(${c.no})">Copy</button> <button type="button" class="secondary small" onclick="editChallan(${c.no})">Edit</button> <button type="button" class="danger small" onclick="delChallan(${c.no})">Delete</button></td>` : '';
       return `<tr>${head}<td>${nm}</td><td>${sz}</td><td class="num">${i.pcs !== undefined && i.pcs !== '' ? esc(i.pcs) : '<span class="muted">—</span>'}</td><td>${qc}</td>${tail}</tr>`;
     }).join('');
   });
   $('challansTable').innerHTML = tableOrEmpty(['Challan No', 'Date', 'Company', 'Product', 'Size', 'PCS', 'Qty', 'Total Qty', 'Actions'], rows) + moreBtn('challans', list.length, 'renderChallans()');
 }
 
-// Dynamic Modules (lazy-mounted for fast initial load)
+// Dynamic Modules (lazy-mounted)
 const MODS = {
   audit: {
     t: 'Inventory Audit', n: 'audit entry', ty: 'AUDIT', sys: 1,
@@ -1130,6 +1322,7 @@ function ensureModMounted(key) {
   $('mf_' + key).addEventListener('change', () => fdSave('mf_' + key));
   const sk = fv(key, 'sku');
   if (sk) {
+    enhanceProdSelect(sk);
     sk.addEventListener('change', () => {
       const p = getProduct(sk.value);
       if (m.sys) fv(key, 'system').value = p ? p.qty : '';
@@ -1144,7 +1337,10 @@ function modReset(key) {
   const m = MODS[key];
   ME[key] = null;
   $('mf_' + key).reset();
-  m.f.forEach(f => { if (f.t === 'date' && f.r) fv(key, f.k).value = today(); });
+  m.f.forEach(f => {
+    if (f.t === 'date' && f.r) fv(key, f.k).value = today();
+    if (f.t === 'prod' && fv(key, f.k)._syncPicker) fv(key, f.k)._syncPicker();
+  });
   $('mt_' + key).textContent = 'Add ' + m.n;
   $('ms_' + key).textContent = 'Save';
   $('mc_' + key).classList.add('hidden');
@@ -1155,7 +1351,11 @@ function modEdit(key, k) {
   const r = db.recs[key].find(x => x.k === k);
   if (!r) return;
   ME[key] = r;
-  MODS[key].f.forEach(f => { fv(key, f.k).value = r[f.k] ?? ''; });
+  MODS[key].f.forEach(f => {
+    const el = fv(key, f.k);
+    el.value = r[f.k] ?? '';
+    if (el._syncPicker) el._syncPicker();
+  });
   $('mt_' + key).textContent = 'Edit ' + MODS[key].n;
   $('ms_' + key).textContent = 'Update';
   $('mc_' + key).classList.remove('hidden');
@@ -1260,7 +1460,7 @@ function modRecv(key, k) {
 function mcell(m, r, c) {
   const v = c[0];
   if (v === '@prod') { const p = getProduct(r.sku); return r.sku ? esc(p ? p.name : r.sku) + ` <span class="muted">${esc(r.sku)}</span>` : '—'; }
-  if (v === '@var') { const x = r.counted - r.system; return `<b class="num" style="color:${x < 0 ? '#be123c' : x > 0 ? '#047857' : 'inherit'}">${x > 0 ? '+' : ''}${x}</b>`; }
+  if (v === '@var') { const x = r.counted - r.system; return `<b class="num" style="color:${x < 0 ? 'var(--red)' : x > 0 ? 'var(--green)' : 'inherit'}">${x > 0 ? '+' : ''}${x}</b>`; }
   if (v === '@amt') return `<span class="num">${money((r.qty || 0) * (r.price || 0))}</span>`;
   if (v === '@tot') return `<span class="num">¥${((r.qty || 0) * (r.cny || 0) + Number(r.freight || 0)).toFixed(2)}</span>`;
   if (v === '@stock') { const p = getProduct(r.sku); return p ? `<span class="num">${p.qty}</span>` : '—'; }
@@ -1278,6 +1478,7 @@ function renderMod(key) {
     const el = fv(key, f.k), v = el.value, o = prodOpts();
     if (el._o !== o) { el.innerHTML = o; el._o = o; }
     el.value = v;
+    if (el._syncPicker) el._syncPicker();
   });
   const q = ($('mq_' + key).value || '').toLowerCase();
   const list = (db.recs[key] || []).filter(r => !q || Object.values(r).join(' ').toLowerCase().includes(q) || (r.sku && ((getProduct(r.sku) || {}).name || '').toLowerCase().includes(q)));
@@ -1473,7 +1674,7 @@ function fdRestoreAll() {
     }
     for (const [eid, v] of Object.entries(o)) {
       const el = $(eid);
-      if (el && !el.readOnly) el.value = v;
+      if (el && !el.readOnly) { el.value = v; if (el._syncPicker) el._syncPicker(); }
     }
     if (id === 'productForm') {
       $('productFormPanel').classList.remove('hidden');
@@ -1491,7 +1692,10 @@ function restoreBasicDrafts() {
   for (const id of BASIC_DRAFTS) {
     let o = null;
     try { o = JSON.parse(localStorage.getItem('stocksaathi_fd_' + id) || 'null'); } catch (e) {}
-    if (o) for (const [eid, v] of Object.entries(o)) { const el = $(eid); if (el && !el.readOnly) el.value = v; }
+    if (o) for (const [eid, v] of Object.entries(o)) {
+      const el = $(eid);
+      if (el && !el.readOnly) { el.value = v; if (el._syncPicker) el._syncPicker(); }
+    }
   }
 }
 BASIC_DRAFTS.forEach(id => {
@@ -1541,51 +1745,153 @@ function showTab(name) {
 
 document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
+function updateChromeBadges() {
+  $('storeBadge').textContent = db.settings.storeName ? db.settings.storeName : 'Inventory Pro';
+  let alertCount = 0;
+  for (const p of db.products) if (stockStatus(p) !== 'ok') alertCount++;
+  const badge = $('navAlertBadge');
+  if (badge) {
+    badge.textContent = alertCount;
+    badge.classList.toggle('hidden', alertCount === 0);
+    badge.classList.toggle('warn', alertCount > 0);
+  }
+}
+
 function renderAll() {
   ALLTABS.forEach(t => DIRTY.add(t));
   DIRTY.delete(curTab);
   optsCache = null;
+  updateChromeBadges();
   renderTab(curTab);
 }
 
 function renderDashboard() {
   const ps = db.products;
-  let units = 0, value = 0;
+  let units = 0, value = 0, salesVal = 0, okCount = 0;
   const low = [], out = [];
   for (const p of ps) {
     const q = Number(p.qty || 0);
     units += q;
     value += q * Number(p.cost || 0);
+    salesVal += q * Number(p.price || 0);
     const st = stockStatus(p);
     if (st === 'out') out.push(p);
     else if (st === 'low') low.push(p);
+    else okCount++;
   }
   $('mProducts').textContent = ps.length;
   $('mUnits').textContent = units.toLocaleString('en-IN');
   $('mLow').textContent = low.length;
   $('mOut').textContent = out.length;
   $('mValue').textContent = money(value);
+  $('mPotentialDash').textContent = 'Potential sales: ' + money(salesVal);
   $('mMoves').textContent = db.movements.length;
+  $('mChallans').textContent = db.challans.length;
+
+  // Health bar
+  const total = ps.length;
+  const hb = $('healthBar'), hl = $('healthLegend');
+  if (total === 0) {
+    hb.innerHTML = '<div class="health-seg ok" style="width:100%;opacity:.25"></div>';
+  } else {
+    hb.innerHTML = [
+      okCount ? `<div class="health-seg ok" style="width:${(okCount / total * 100).toFixed(1)}%" title="In Stock: ${okCount}"></div>` : '',
+      low.length ? `<div class="health-seg low" style="width:${(low.length / total * 100).toFixed(1)}%" title="Low Stock: ${low.length}"></div>` : '',
+      out.length ? `<div class="health-seg out" style="width:${(out.length / total * 100).toFixed(1)}%" title="Out of Stock: ${out.length}"></div>` : ''
+    ].join('');
+  }
+  hl.innerHTML = `<span>In Stock: <b>${okCount}</b></span><span>Low Stock: <b>${low.length}</b></span><span>Out of Stock: <b>${out.length}</b></span>`;
+
   const alerts = [...out, ...low].slice(0, 10);
-  $('alertTable').innerHTML = tableOrEmpty(['SKU / Product', 'Qty', 'Min.', 'Status'], alerts.map(p => `<tr><td><b>${esc(p.sku)}</b><br><span class="muted">${esc(p.name)}</span></td><td class="num">${p.qty}</td><td class="num">${p.min}</td><td>${statusPill(p)}</td></tr>`));
+  $('alertTable').innerHTML = tableOrEmpty(['SKU / Product', 'Qty', 'Min.', 'Status'], alerts.map(p => `<tr><td><b>${esc(p.sku)}</b><br><span class="muted">${esc(p.name)}</span></td><td class="num">${p.qty}</td><td class="num">${p.min}</td><td>${statusPill(p)}</td></tr>`), 'All stocked up — no low-stock alerts.');
   $('recentActivity').innerHTML = tableOrEmpty(['Date', 'Action', 'SKU', 'Details'], db.activity.slice(0, 8).map(a => `<tr><td>${esc(new Date(a.date).toLocaleString())}</td><td>${esc(a.action)}</td><td>${esc(a.sku)}</td><td>${esc(a.details)}</td></tr>`));
+}
+
+function sortInv(col) {
+  if (prodSort.col === col) prodSort.dir *= -1;
+  else { prodSort.col = col; prodSort.dir = 1; }
+  renderProducts();
+}
+
+function quickStep(encoded, delta) {
+  const sku = decodeURIComponent(encoded);
+  const p = getProduct(sku);
+  if (!p) return;
+  const before = Number(p.qty || 0);
+  const after = before + delta;
+  if (after < 0) return toast(`${p.sku}: stock 0 se kam nahi ho sakta.`, 'warn');
+  p.qty = after;
+  db.movements.unshift({
+    date: new Date().toISOString(),
+    sku: p.sku,
+    product: p.name,
+    type: delta > 0 ? 'IN' : 'SALE',
+    qty: Math.abs(delta),
+    delta,
+    before,
+    after,
+    reference: 'Quick adjust',
+    notes: '1-click inventory adjust'
+  });
+  log('Quick stock ' + (delta > 0 ? '+1' : '-1'), p.sku, `${before} → ${after}`);
+  saveDB();
+  renderAll();
+  toast(`${p.sku}: ${before} → ${after}`);
 }
 
 function renderProducts() {
   const q = ($('productSearch')?.value || '').toLowerCase();
   const f = $('stockFilter')?.value || 'all';
-  const ps = db.products.filter(p => {
+  let ps = db.products.filter(p => {
     if (f !== 'all' && stockStatus(p) !== f) return false;
     if (!q) return true;
     return [p.sku, p.name, p.category, p.variant, p.supplier, p.location, p.item_code, p.size].join(' ').toLowerCase().includes(q);
   });
+
+  const c = prodSort.col, d = prodSort.dir;
+  ps = [...ps].sort((a, b) => {
+    if (c === 'qty' || c === 'cost' || c === 'price') return (Number(a[c] || 0) - Number(b[c] || 0)) * d;
+    return String(a[c] || '').localeCompare(String(b[c] || '')) * d;
+  });
+
+  $('prodCountLabel').textContent = `(${ps.length})`;
+  const ind = col => prodSort.col === col ? (prodSort.dir === 1 ? ' ↑' : ' ↓') : '';
+  const headers = [
+    { label: 'SKU', click: "sortInv('sku')", ind: ind('sku') },
+    { label: 'Product', click: "sortInv('name')", ind: ind('name') },
+    'Category / Variant',
+    { label: 'Qty', click: "sortInv('qty')", ind: ind('qty') },
+    'Min.',
+    { label: 'Cost', click: "sortInv('cost')", ind: ind('cost') },
+    { label: 'Selling', click: "sortInv('price')", ind: ind('price') },
+    'Margin',
+    'Status',
+    'Actions'
+  ];
+
   $('productsTable').innerHTML = tableOrEmpty(
-    ['SKU', 'Product', 'Category / Variant', 'Qty', 'Min.', 'Cost', 'Selling price', 'Status', 'Actions'],
-    ps.slice(0, LIM.products).map(p => `<tr><td><b>${esc(p.sku)}</b></td><td>${esc(p.name)}<br><span class="muted">${esc(p.supplier || '')}</span></td><td>${esc(p.category || '—')}<br><span class="muted">${esc(p.variant || '')}</span></td><td class="num"><b>${Number(p.qty)}</b></td><td class="num">${Number(p.min || 0)}</td><td class="num">${money(p.cost)}</td><td class="num">${money(p.price)}</td><td>${statusPill(p)}</td><td style="white-space:nowrap"><button type="button" class="secondary small" onclick="editProduct('${encodeURIComponent(p.sku)}')">Edit</button> <button type="button" class="danger small" onclick="deleteProduct('${encodeURIComponent(p.sku)}')">Delete</button></td></tr>`)
+    headers,
+    ps.slice(0, LIM.products).map(p => {
+      const encSku = encodeURIComponent(p.sku);
+      const cost = Number(p.cost || 0), price = Number(p.price || 0);
+      const margin = (cost > 0 && price > 0) ? `${money(price - cost)} <span class="muted">(${Math.round((price - cost) / cost * 100)}%)</span>` : '<span class="muted">—</span>';
+      return `<tr>
+        <td><b>${esc(p.sku)}</b>${p.item_code ? `<br><span class="muted">${esc(p.item_code)}</span>` : ''}</td>
+        <td>${esc(p.name)}${p.supplier ? `<br><span class="muted">${esc(p.supplier)}</span>` : ''}</td>
+        <td>${esc(p.category || '—')}${(p.variant || p.size) ? `<br><span class="muted">${esc([p.variant, p.size].filter(Boolean).join(' • '))}</span>` : ''}</td>
+        <td class="num"><div class="qty-cell"><button type="button" class="step-btn" title="Decrease by 1" onclick="quickStep('${encSku}',-1)">-</button><b>${Number(p.qty)}</b><button type="button" class="step-btn" title="Increase by 1" onclick="quickStep('${encSku}',1)">+</button></div></td>
+        <td class="num">${Number(p.min || 0)}</td>
+        <td class="num">${money(cost)}</td>
+        <td class="num">${money(price)}</td>
+        <td class="num">${margin}</td>
+        <td>${statusPill(p)}</td>
+        <td style="white-space:nowrap"><button type="button" class="secondary small" onclick="editProduct('${encSku}')">Edit</button> <button type="button" class="danger small" onclick="deleteProduct('${encSku}')">Delete</button></td>
+      </tr>`;
+    }),
+    'No products yet. Click "+ Add product" or use Bulk Upload.'
   ) + moreBtn('products', ps.length, 'renderProducts()');
 }
 
-// Debounced search bindings
 $('productSearch').addEventListener('input', debounce(() => { LIM.products = 100; renderProducts(); }, 130));
 $('stockFilter').addEventListener('change', () => { LIM.products = 100; renderProducts(); });
 $('movementSearch').addEventListener('input', debounce(() => { LIM.movements = 100; renderMovements(); }, 130));
@@ -1677,8 +1983,10 @@ async function deleteProduct(encoded) {
 
 function fillSkuSelect() {
   const s = $('mvSku'), old = s.value, o = prodOpts();
+  enhanceProdSelect(s);
   if (s._o !== o) { s.innerHTML = o; s._o = o; }
   if (getProduct(old)) s.value = old;
+  if (s._syncPicker) s._syncPicker();
 }
 
 $('mvDate').value = today();
@@ -1707,6 +2015,7 @@ $('movementForm').addEventListener('submit', async e => {
   log('Stock ' + type, sku, `${before} → ${after}; ${movement.notes || movement.reference || ''}`);
   saveDB();
   $('movementForm').reset();
+  if ($('mvSku')._syncPicker) $('mvSku')._syncPicker();
   $('mvDate').value = today();
   $('mvQty').value = 1;
   renderAll();
@@ -1718,7 +2027,7 @@ function renderMovements() {
   const ms = q ? db.movements.filter(m => [m.sku, m.product, m.type, m.reference, m.notes].join(' ').toLowerCase().includes(q)) : db.movements;
   $('movementsTable').innerHTML = tableOrEmpty(
     ['Date', 'SKU / Product', 'Type', 'Change', 'Before → After', 'Reference', 'Notes'],
-    ms.slice(0, LIM.movements).map(m => `<tr><td>${esc(DF.format(new Date(m.date)))}</td><td><b>${esc(m.sku)}</b><br><span class="muted">${esc(m.product || '')}</span></td><td>${esc(m.type)}</td><td class="num ${Number(m.delta) < 0 ? 'danger-text' : ''}">${Number(m.delta) > 0 ? '+' : ''}${Number(m.delta ?? m.qty)}</td><td class="num">${m.before ?? '—'} → ${m.after ?? '—'}</td><td>${esc(m.reference || '—')}</td><td>${esc(m.notes || '—')}</td></tr>`)
+    ms.slice(0, LIM.movements).map(m => `<tr><td>${esc(DF.format(new Date(m.date)))}</td><td><b>${esc(m.sku)}</b><br><span class="muted">${esc(m.product || '')}</span></td><td>${esc(m.type)}</td><td class="num ${Number(m.delta) < 0 ? 'danger-text' : 'ok-text'}">${Number(m.delta) > 0 ? '+' : ''}${Number(m.delta ?? m.qty)}</td><td class="num">${m.before ?? '—'} → ${m.after ?? '—'}</td><td>${esc(m.reference || '—')}</td><td>${esc(m.notes || '—')}</td></tr>`)
   ) + moreBtn('movements', ms.length, 'renderMovements()');
 }
 
@@ -1729,8 +2038,7 @@ function renderReports() {
     const q = Number(p.qty || 0);
     cost += q * Number(p.cost || 0);
     sales += q * Number(p.price || 0);
-    const st = stockStatus(p);
-    if (st === 'low' || st === 'out') lowCount++;
+    if (stockStatus(p) !== 'ok') lowCount++;
   }
   $('rCost').textContent = money(cost);
   $('rSales').textContent = money(sales);
@@ -1756,6 +2064,7 @@ $('settingsForm').addEventListener('submit', e => {
   db.settings = { nextChallan: db.settings.nextChallan, storeName: $('storeName').value.trim(), defaultMin: Number($('defaultMin').value || 0), currency: 'INR' };
   log('Settings updated', '', db.settings.storeName);
   saveDB();
+  updateChromeBadges();
   toast('Settings saved.');
 });
 
@@ -1775,6 +2084,17 @@ function exportProductsCSV() {
   const cols = ['SKU', 'Product Name', 'Category', 'Variant', 'Quantity', 'Minimum Stock', 'Purchase Price', 'Selling Price', 'Supplier', 'Location', 'Status', 'Notes'];
   const rows = db.products.map(p => [p.sku, p.name, p.category, p.variant, p.qty, p.min, p.cost, p.price, p.supplier, p.location, p.status, p.notes]);
   downloadBlob('\ufeff' + [cols, ...rows].map(r => r.map(csvEscape).join(',')).join('\r\n'), 'text/csv;charset=utf-8', `inventory-products-${today()}.csv`);
+}
+function exportReorderCSV() {
+  const lowItems = db.products.filter(p => stockStatus(p) !== 'ok');
+  if (!lowItems.length) return toast('Koi low-stock ya out-of-stock item nahi hai.');
+  const cols = ['SKU', 'Item Code', 'Product Name', 'Current Qty', 'Min Stock', 'Status', 'Suggested Reorder Qty', 'Supplier', 'Purchase Cost'];
+  const rows = lowItems.map(p => {
+    const target = Math.max(Number(p.min || 5) * 2, Number(p.min || 5) + 5);
+    const sug = Math.max(1, target - Number(p.qty || 0));
+    return [p.sku, p.item_code || '', p.name, p.qty, p.min, stockStatus(p) === 'out' ? 'Out of stock' : 'Low stock', sug, p.supplier || '', p.cost || 0];
+  });
+  downloadBlob('\ufeff' + [cols, ...rows].map(r => r.map(csvEscape).join(',')).join('\r\n'), 'text/csv;charset=utf-8', `reorder-list-${today()}.csv`);
 }
 function exportMovementsCSV() {
   const cols = ['Date', 'SKU', 'Product', 'Type', 'Quantity Change', 'Before', 'After', 'Reference', 'Notes'];
@@ -1964,8 +2284,14 @@ async function resetAll() {
   toast('All data cleared.');
 }
 
-// Keyboard shortcut '/' to focus search on list tabs
+// Keyboard shortcuts: Ctrl+K for Global Search, '/' for Tab Search
 document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    $('globalSearch').focus();
+    $('globalSearch').select();
+    return;
+  }
   if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
     const searchMap = { products: 'productSearch', movements: 'movementSearch', challans: 'challanSearch' };
     const id = searchMap[curTab] || (MODS[curTab] ? 'mq_' + curTab : null);
